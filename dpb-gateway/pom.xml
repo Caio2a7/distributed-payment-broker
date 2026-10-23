@@ -15,6 +15,11 @@
 
     <dependencies>
         <dependency>
+            <groupId>br.ufrn.dpb</groupId>
+            <artifactId>dpb-middleware</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
             <groupId>io.grpc</groupId>
             <artifactId>grpc-netty-shaded</artifactId>
             <version>1.58.0</version>
