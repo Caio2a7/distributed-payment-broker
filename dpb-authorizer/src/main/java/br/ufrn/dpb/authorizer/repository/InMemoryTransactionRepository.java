@@ -46,6 +46,11 @@ public class InMemoryTransactionRepository implements TransactionRepository {
     }
 
     @Override
+    public boolean saveIfAbsent(Transaction transaction) {
+        return transactions.putIfAbsent(transaction.getFingerprint(), transaction) == null;
+    }
+
+    @Override
     public void updateStatus(String fingerprint, Transaction.Status status) {
         Transaction transaction = findByFingerprint(fingerprint)
                 .orElseThrow(() -> new IllegalArgumentException("Transaction does not exist"));

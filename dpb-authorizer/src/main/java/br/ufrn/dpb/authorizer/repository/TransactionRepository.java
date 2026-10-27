@@ -11,4 +11,7 @@ public interface TransactionRepository {
     List<Transaction> findByMid(String mid);
     void updateStatus(String fingerprint, Transaction.Status status); 
     Transaction save(Transaction transaction);
+
+    /** Salva so se o fingerprint for novo; atomico, pois o pool atende pagamentos em paralelo. */
+    boolean saveIfAbsent(Transaction transaction);
 }

@@ -4,23 +4,11 @@ import java.time.Instant;
 
 public class Transaction {
     public enum Status {
-        PENDING((byte) 1),
-        REJECTED((byte) 2),
-        ACCEPTED((byte) 3),
-        COMPLETED((byte) 4),
-        FAILED((byte) 5);
-
-        public final byte code;
-        Status(byte code) { this.code = code; }
-
-        public static Status fromCode(byte code) {
-            for (Status s : values()) {
-                if (s.code == code) {
-                    return s;
-                }
-            }
-            throw new IllegalArgumentException("Unknown status code: " + code);
-        }
+        PENDING,
+        REJECTED,
+        ACCEPTED,
+        COMPLETED,
+        FAILED;
 
         public boolean isFinished() {
             return this == REJECTED || this == COMPLETED || this == FAILED;
@@ -29,14 +17,7 @@ public class Transaction {
 
     public enum Operation {
         PAYMENT,
-        REFUND;
-
-        public static Operation fromCode(byte code) {
-            if (code < 0 || code >= values().length) {
-                throw new IllegalArgumentException("Unknown operation code: " + code);
-            }
-            return values()[code];
-        }
+        REFUND
     }
 
     private final String fingerprint;

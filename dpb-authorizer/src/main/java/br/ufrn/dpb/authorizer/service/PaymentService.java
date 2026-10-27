@@ -1,43 +1,32 @@
 package br.ufrn.dpb.authorizer.service;
 
-import br.ufrn.dpb.authorizer.channel.SingleSocketChannel;
-import br.ufrn.dpb.authorizer.dto.LedgerOperationDTO;
+import br.ufrn.dpb.authorizer.client.LedgerClient;
 import br.ufrn.dpb.authorizer.model.CreditCard;
 import br.ufrn.dpb.authorizer.model.Transaction;
-import br.ufrn.dpb.authorizer.protocol.Message;
 import br.ufrn.dpb.authorizer.repository.TransactionRepository;
+import br.ufrn.dpb.middleware.client.Requestor;
+import br.ufrn.dpb.middleware.protocol.Invocation;
+import br.ufrn.dpb.middleware.protocol.RemotingException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;
-import java.util.concurrent.locks.ReentrantLock;
+import java.util.Map;
+import java.util.logging.Logger;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 public class PaymentService {
+    private static final Logger LOGGER = Logger.getLogger(PaymentService.class.getName());
     private final TransactionRepository transactionRepository;
     private final SecretKeySpec keySpec;
-    private final String gatewayHost;
-    private final int gatewayPort;
-    private SingleSocketChannel ledgerChannel;
-    private final ReentrantLock ledgerChannelLock = new ReentrantLock();
+    private final LedgerClient ledger;
+    private final Requestor requestor;
 
-    public PaymentService(TransactionRepository transactionRepository, String secret, String gatewayHost, int gatewayPort) {
+    public PaymentService(TransactionRepository transactionRepository, String secret, LedgerClient ledger, Requestor requestor) {
         this.transactionRepository = transactionRepository;
         this.keySpec = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
-        this.gatewayHost = gatewayHost;
-        this.gatewayPort = gatewayPort;
-    }
-
-    private SingleSocketChannel getLedgerChannel() throws Exception {
-        ledgerChannelLock.lock();
-        try {
-            if (ledgerChannel == null || !ledgerChannel.isConnected()) {
-                ledgerChannel = new SingleSocketChannel(this.gatewayHost, this.gatewayPort);
-            }
-            return ledgerChannel;
-        } finally {
-            ledgerChannelLock.unlock();
-        }
+        this.ledger = ledger;
+        this.requestor = requestor;
     }
 
     public String calculateFingerprint(String mid, String cardNumber, long amount, long installments) {
@@ -64,51 +53,33 @@ public class PaymentService {
     public Transaction processPayment(String mid, Transaction.Operation operation, String cardNumber, int expMonth, int expYear, long grossAmount, long installments) {
         CreditCard creditCard = new CreditCard(cardNumber, expMonth, expYear);
         String fingerprint = calculateFingerprint(mid, cardNumber, grossAmount, installments);
-
-        if (transactionRepository.findByFingerprint(fingerprint).isPresent()) {
-            throw new IllegalArgumentException("Transaction with fingerprint " + fingerprint + " already processed");
-        }
-
         long feeAmount = calculateFee(creditCard.getBrand(), grossAmount, installments);
         long liquidAmount = grossAmount - feeAmount;
 
         Transaction transaction = new Transaction(fingerprint, operation, mid, creditCard, grossAmount, feeAmount, liquidAmount, installments);
-        transactionRepository.save(transaction);
+        if (!transactionRepository.saveIfAbsent(transaction)) {
+            throw new IllegalArgumentException("Transaction with fingerprint " + fingerprint + " already processed");
+        }
 
         try {
-            byte opCode = (operation == Transaction.Operation.PAYMENT) ? (byte) 1 : (byte) 2;
-            LedgerOperationDTO ledgerOp = new LedgerOperationDTO(mid, opCode, liquidAmount);
-
-            Message resp;
-            ledgerChannelLock.lock();
-            try {
-                SingleSocketChannel gatewayChannel = getLedgerChannel();
-                try {
-                    Message req = new Message(Message.Type.LEDGER_REQUEST, 0, ledgerOp.toBytes());
-                    gatewayChannel.writeMessage(req);
-                    resp = gatewayChannel.readMessage();
-                } catch (Exception e) {
-                    try { gatewayChannel.close(); } catch (Exception ignored) {}
-                    ledgerChannel = null;
-                    throw e;
-                }
-            } finally {
-                ledgerChannelLock.unlock();
+            // chamada remota com cara de chamada local: o Client Proxy esconde Requestor, Marshaller e rede
+            if (operation == Transaction.Operation.PAYMENT) {
+                ledger.credit(mid, liquidAmount);
+            } else {
+                ledger.refund(mid, liquidAmount);
             }
-
-            if (resp.getType() == Message.Type.ERROR) {
-                throw new IllegalArgumentException(new String(resp.getPayload(), StandardCharsets.UTF_8));
-            }
-
             transaction.setStatus(Transaction.Status.COMPLETED);
-        } catch (IllegalArgumentException e) {
-            transaction.setStatus(Transaction.Status.REJECTED);
-        } catch (Exception e) {
-            transaction.setStatus(Transaction.Status.FAILED);
+        } catch (RemotingException e) {
+            // regra de negocio recusada no ledger (ex.: saldo insuficiente) x falha de infraestrutura
+            transaction.setStatus(e.kind() == RemotingException.Kind.APPLICATION
+                ? Transaction.Status.REJECTED : Transaction.Status.FAILED);
+            LOGGER.warning(() -> "Ledger " + e.kind() + " for " + fingerprint + ": " + e.getMessage());
         } finally {
             transactionRepository.save(transaction);
         }
 
+        requestor.fireAndForget("statement", "record", Map.of(Invocation.CLIENT, mid),
+            operation + " " + fingerprint.substring(0, 12) + " liquid=" + liquidAmount + " status=" + transaction.getStatus());
         return transaction;
     }
 }
