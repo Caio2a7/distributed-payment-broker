@@ -1,33 +1,30 @@
 package br.ufrn.dpb.ledger.queue;
 
-import br.ufrn.dpb.ledger.channel.SingleSocketChannel;
-import br.ufrn.dpb.ledger.controller.LedgerController;
-import br.ufrn.dpb.ledger.protocol.Message;
-
 import java.io.Closeable;
-import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Logger;
 
-public class SingularUpdateQueue implements Closeable {
+/**
+ * Singular Update Queue (Joshi): uma unica thread aplica as atualizacoes em ordem, sem locks no modelo.
+ * Exposta como Executor para o Broker rodar nela as invocacoes do objeto "ledger".
+ */
+public class SingularUpdateQueue implements Executor, Closeable {
     private static final Logger LOGGER = Logger.getLogger(SingularUpdateQueue.class.getName());
 
-    private record UpdateTask(Message request, SingleSocketChannel channel) {}
-
-    private final BlockingQueue<UpdateTask> queue;
-    private final LedgerController controller;
+    private final BlockingQueue<Runnable> queue;
     private final AtomicBoolean running = new AtomicBoolean(false);
     private Thread workerThread;
 
-    public SingularUpdateQueue(LedgerController controller, int capacity) {
-        this.controller = controller;
+    public SingularUpdateQueue(int capacity) {
         this.queue = new ArrayBlockingQueue<>(capacity);
     }
 
-    public SingularUpdateQueue(LedgerController controller) {
-        this(controller, 10000);
+    public SingularUpdateQueue() {
+        this(10000);
     }
 
     public void start() {
@@ -38,34 +35,22 @@ public class SingularUpdateQueue implements Closeable {
         }
     }
 
-    public boolean submit(Message request, SingleSocketChannel channel) {
-        return queue.offer(new UpdateTask(request, channel));
+    /** Fila cheia vira RejectedExecutionException (o Broker responde UNAVAILABLE) em vez de descarte silencioso. */
+    @Override
+    public void execute(Runnable task) {
+        if (!queue.offer(task)) {
+            throw new RejectedExecutionException("Ledger update queue is full");
+        }
     }
 
     private void processQueue() {
         while (running.get()) {
             try {
-                UpdateTask task = queue.take();
-                Message request = task.request();
-                SingleSocketChannel channel = task.channel();
-
-                Message response;
-                try {
-                    byte[] responsePayload = controller.handleOperation(request.getPayload());
-                    response = new Message(Message.Type.RESPONSE, request.getRequestId(), responsePayload);
-                } catch (Exception e) {
-                    byte[] errorPayload = (e.getMessage() != null ? e.getMessage() : "Ledger error")
-                            .getBytes(StandardCharsets.UTF_8);
-                    response = new Message(Message.Type.ERROR, request.getRequestId(), errorPayload);
-                }
-
-                if (channel.isConnected()) {
-                    channel.writeMessage(response);
-                }
+                queue.take().run();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
-            } catch (Exception e) {
+            } catch (RuntimeException e) {
                 LOGGER.severe(() -> "Error in SingularUpdateQueue worker: " + e.getMessage());
             }
         }

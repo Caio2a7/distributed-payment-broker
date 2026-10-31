@@ -1,24 +1,19 @@
 package br.ufrn.dpb.ledger;
 
-import br.ufrn.dpb.ledger.channel.SingleSocketChannel;
 import br.ufrn.dpb.ledger.controller.LedgerController;
+import br.ufrn.dpb.ledger.controller.StatementController;
 import br.ufrn.dpb.ledger.model.Merchant;
-import br.ufrn.dpb.ledger.protocol.Message;
 import br.ufrn.dpb.ledger.queue.SingularUpdateQueue;
 import br.ufrn.dpb.ledger.repository.InMemoryMerchantRepository;
 import br.ufrn.dpb.ledger.repository.MerchantRepository;
 import br.ufrn.dpb.ledger.service.LedgerService;
+import br.ufrn.dpb.middleware.broker.Broker;
+import br.ufrn.dpb.middleware.interceptor.LoggingInterceptor;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class Main {
-    private static final Logger LOGGER = Logger.getLogger(Main.class.getName());
-
     public static void main(String[] args) {
         String gatewayHost = args.length > 0 ? args[0] : System.getenv().getOrDefault("GATEWAY_HOST", "localhost");
         int gatewayPort = args.length > 1 ? Integer.parseInt(args[1]) : Integer.parseInt(System.getenv().getOrDefault("GATEWAY_PORT", "9090"));
@@ -35,43 +30,18 @@ public class Main {
         merchantRepository.save(new Merchant("100202603927547", "Lojas Renner", "92754738000156", 80_000_000L));
 
         LedgerService ledgerService = new LedgerService(merchantRepository);
-        LedgerController ledgerController = new LedgerController(ledgerService);
-
-        SingularUpdateQueue updateQueue = new SingularUpdateQueue(ledgerController);
+        SingularUpdateQueue updateQueue = new SingularUpdateQueue();
         updateQueue.start();
 
-        ExecutorService receiverPool = Executors.newVirtualThreadPerTaskExecutor();
+        Broker broker = new Broker();
+        broker.addInterceptor(new LoggingInterceptor());
+        broker.register(LedgerController.class, () -> new LedgerController(ledgerService), updateQueue);
+        broker.register(StatementController.class, StatementController::new);
+        broker.connect(gatewayHost, gatewayPort);
 
-        LOGGER.info(() -> "Connecting to Gateway at " + gatewayHost + ":" + gatewayPort);
-
-        while (true) {
-            try (SingleSocketChannel channel = new SingleSocketChannel(gatewayHost, gatewayPort)) {
-                Message regMsg = new Message(Message.Type.REGISTER, 0, "LEDGER".getBytes(StandardCharsets.UTF_8));
-                channel.writeMessage(regMsg);
-
-                Message ack = channel.readMessage();
-                if (ack.getType() != Message.Type.REGISTER_ACK) {
-                    throw new IllegalStateException("Failed to register with Gateway: unexpected ack " + ack.getType());
-                }
-                LOGGER.info(() -> "Ledger successfully registered with Gateway. Entering event loop...");
-
-                while (channel.isConnected()) {
-                    Message msg = channel.readMessage();
-
-                    if (msg.getType() == Message.Type.HEARTBEAT) {
-                        // Heartbeat do Gateway mantem a conexao ativa
-                    } else if (msg.getType() == Message.Type.REQUEST) {
-                        receiverPool.submit(() -> updateQueue.submit(msg, channel));
-                    }
-                }
-            } catch (Exception e) {
-                LOGGER.warning(() -> "Ledger disconnected (" + e.getMessage() + "). Reconnecting in 2s...");
-                try {
-                    Thread.sleep(2000);
-                } catch (InterruptedException ie) {
-                    break;
-                }
-            }
-        }
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            broker.close();
+            updateQueue.close();
+        }));
     }
 }
