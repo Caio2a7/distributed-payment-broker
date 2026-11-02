@@ -1,30 +1,39 @@
+# Requisição binária na mão (UDP)
 
-printf "\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x18\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x84" | nc -u -w 2 127.0.0.1 9090 | xxd -p
+Cotação de taxa `fees/quote` (cartão Visa, R$ 100,00, 3 parcelas), requestId 7:
 
+```bash
+printf '\x01\x00\x00\x00\x07\x00\x00\x00\x2e\x04\x66\x65\x65\x73\x05\x71\x75\x6f\x74\x65\x00\x00\x10\x34\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x00\x00\x00\x00\x00\x00\x27\x10\x00\x00\x00\x00\x00\x00\x00\x03' \
+  | nc -u -w 2 127.0.0.1 9090 | xxd -p
+# 0200000007000000110100000000000001900000000000002580
+```
 
+## Requisição
 
+| Ordem | Campo | Tipo | Hex |
+|---|---|---|---|
+| 1 | `type` (REQUEST) | u8 | `01` |
+| 2 | `requestId` | i32 | `00000007` |
+| 3 | `payloadLength` (46) | i32 | `0000002e` |
+| 4 | `objectId` "fees" | str8 | `04 66656573` |
+| 5 | `operation` "quote" | str8 | `05 71756f7465` |
+| 6 | `encoding` (BINARY) | u8 | `00` |
+| 7 | entradas de contexto | u8 | `00` |
+| 8 | `cardNumber` | str8 | `10 34313131...31` |
+| 9 | `amount` (10000) | i64 | `0000000000002710` |
+| 10 | `installments` (3) | i64 | `0000000000000003` |
 
+Os campos 8 a 10 seguem a ordem dos parâmetros de `FeeController.quote`.
 
-| Ordem | Campo | Tipo Java | Decimal no RapidTables | Linha para copiar (Bits) | Hexadecimal resultante | Formato `\x` |
-|---|---|---|---|---|---|---|
-| 1 | `type` | Byte | `1` | 8-bit | `01` | `\x01` |
-| 2 | `requestId` | Long | `1` | 64-bit | `0000000000000001` | `\x00\x00\x00\x00\x00\x00\x00\x01` |
-| 3 | `payloadLength` | Int | `23` | 32-bit | `00000017` | `\x00\x00\x00\x17` |
-| 4 | `sourceId` | Long | `1` | 64-bit | `0000000000000001` | `\x00\x00\x00\x00\x00\x00\x00\x01` |
-| 5 | `destId` | Long | `2` | 64-bit | `0000000000000002` | `\x00\x00\x00\x00\x00\x00\x00\x02` |
+## Resposta
 
+| Campo | Hex | Valor |
+|---|---|---|
+| `type` | `02` | RESPONSE |
+| `requestId` | `00000007` | 7 |
+| `payloadLength` | `00000011` | 17 |
+| `brand` (ordinal) | `01` | VISA |
+| `feeAmount` | `0000000000000190` | 400 |
+| `liquidAmount` | `0000000000002580` | 9600 |
 
-cat frame.bin | nc -u -w 2 127.0.0.1 9090 | xxd -p
-
-#pragma endian big
-
-struct Frame{
-    char idempotencyKey[16];
-    u64 sourceId;
-    u64 destId;
-    u64 amount;
-    u32 payloadLength;
-    u8 type;
-};
-
-Frame frame @ 0x00;
+No TCP, a mesma mensagem vai precedida de um `i32` com o tamanho total (framing do `SingleSocketChannel`).
