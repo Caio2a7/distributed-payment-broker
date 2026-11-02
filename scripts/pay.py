@@ -41,13 +41,9 @@ REGISTERED_MIDS = [
     "100202603927547"   # Lojas Renner
 ]
 
-STATUS_NAMES = {
-    1: "PENDING",
-    2: "REJECTED",
-    3: "ACCEPTED",
-    4: "COMPLETED",
-    5: "FAILED"
-}
+# ordinal do enum Transaction.Status
+STATUS_NAMES = ["PENDING", "REJECTED", "ACCEPTED", "COMPLETED", "FAILED"]
+ERROR_KINDS = ["BAD_REQUEST", "NOT_FOUND", "APPLICATION", "UNAVAILABLE"]
 
 def send_udp(host, packet, req_id, gross_amount, mid):
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -84,7 +80,7 @@ def send_tcp(host, packet, req_id, gross_amount, mid):
         sock.close()
 
 def send_http(host, mid, card, amount, installments, op, month, year, req_id):
-    url = f"http://{host}:{GATEWAY_HTTP_PORT}/payments"
+    url = f"http://{host}:{GATEWAY_HTTP_PORT}/payments/authorize"
     payload = {
         "mid": mid,
         "cardNumber": card,
@@ -136,11 +132,12 @@ def print_binary_response(resp_data, proto_label, req_id, gross_amount, mid):
         fingerprint = resp_payload[1:1 + fp_len].decode("utf-8")
         status_code = resp_payload[1 + fp_len]
         liquid_amount = struct.unpack(">q", resp_payload[2 + fp_len:10 + fp_len])[0]
-        status_str = STATUS_NAMES.get(status_code, f"UNKNOWN({status_code})")
+        status_str = STATUS_NAMES[status_code] if status_code < len(STATUS_NAMES) else f"UNKNOWN({status_code})"
         print(f"[OK] Req #{resp_req_id:02d} [{proto_label}] | Status: {status_str} | Bruto: R$ {gross_amount/100:.2f} | Líquido: R$ {liquid_amount/100:.2f} | Loja: {mid} | Hash: {fingerprint}")
     elif resp_type == 99:
-        err_msg = resp_payload.decode("utf-8")
-        print(f"[ERRO] Req #{resp_req_id:02d} [{proto_label}] | {err_msg}")
+        kind = ERROR_KINDS[resp_payload[0]] if resp_payload[0] < len(ERROR_KINDS) else "?"
+        err_msg = resp_payload[1:].decode("utf-8")
+        print(f"[ERRO] Req #{resp_req_id:02d} [{proto_label}] | {kind}: {err_msg}")
     else:
         print(f"[WARN] Req #{resp_req_id:02d} [{proto_label}] | Tipo inesperado: {resp_type}")
 
@@ -170,7 +167,12 @@ def main():
     card_bytes = args.card.encode("utf-8")
     op_code = 0 if args.op == "PAYMENT" else 1
 
+    # cabecalho da invocacao: objectId, operacao, encoding 0 (BINARY), 0 entradas de contexto
     payload = bytearray()
+    for name in (b"payments", b"authorize"):
+        payload.append(len(name))
+        payload.extend(name)
+    payload.extend(b"\x00\x00")
     payload.append(len(mid_bytes))
     payload.extend(mid_bytes)
     payload.append(op_code)

@@ -103,8 +103,11 @@ vars.put(&quot;reqId&quot;, String.valueOf(reqId))
 byte[] midBytes = mid.getBytes(StandardCharsets.UTF_8)
 byte[] cardBytes = card.getBytes(StandardCharsets.UTF_8)
 
-int totalPayloadSize = 1 + midBytes.length + 1 + 1 + cardBytes.length + 4 + 4 + 8 + 8
+// cabecalho da invocacao: str8 objectId, str8 operacao, encoding 0 (BINARY), 0 entradas de contexto
+byte[] invocationHeader = [8, 112, 97, 121, 109, 101, 110, 116, 115, 9, 97, 117, 116, 104, 111, 114, 105, 122, 101, 0, 0] as byte[]
+int totalPayloadSize = invocationHeader.length + 1 + midBytes.length + 1 + 1 + cardBytes.length + 4 + 4 + 8 + 8
 ByteBuffer payload = ByteBuffer.allocate(totalPayloadSize)
+payload.put(invocationHeader)
 payload.put((byte) midBytes.length)
 payload.put(midBytes)
 payload.put(opCode)
@@ -130,7 +133,7 @@ vars.putObject(&quot;binaryPacketBytes&quot;, packet.array())
           <stringProp name="HTTPSampler.domain">${GATEWAY_HOST}</stringProp>
           <stringProp name="HTTPSampler.port">${GATEWAY_HTTP_PORT}</stringProp>
           <stringProp name="HTTPSampler.protocol">http</stringProp>
-          <stringProp name="HTTPSampler.path">/payments</stringProp>
+          <stringProp name="HTTPSampler.path">/payments/authorize</stringProp>
           <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
           <stringProp name="HTTPSampler.method">POST</stringProp>
           <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
@@ -193,7 +196,7 @@ try {
         SampleResult.setResponseMessage(&quot;UDP OK&quot;)
         SampleResult.setSuccessful(true)
     } else {
-        String errMsg = receivePacket.getLength() &gt; 9 ? new String(respData, 9, receivePacket.getLength() - 9, &quot;UTF-8&quot;) : &quot;No authorizer available&quot;
+        String errMsg = receivePacket.getLength() &gt; 10 ? new String(respData, 10, receivePacket.getLength() - 10, &quot;UTF-8&quot;) : &quot;No authorizer available&quot;
         SampleResult.setResponseCode(&quot;503&quot;)
         SampleResult.setResponseMessage(errMsg)
         SampleResult.setSuccessful(false)
@@ -250,7 +253,7 @@ try {
         SampleResult.setResponseMessage(&quot;TCP OK&quot;)
         SampleResult.setSuccessful(true)
     } else {
-        String errMsg = respBytes.length &gt; 9 ? new String(respBytes, 9, respBytes.length - 9, &quot;UTF-8&quot;) : &quot;No authorizer available&quot;
+        String errMsg = respBytes.length &gt; 10 ? new String(respBytes, 10, respBytes.length - 10, &quot;UTF-8&quot;) : &quot;No authorizer available&quot;
         SampleResult.setResponseCode(&quot;503&quot;)
         SampleResult.setResponseMessage(errMsg)
         SampleResult.setSuccessful(false)
@@ -325,7 +328,7 @@ try {
                 } else {
                     callSuccess = false
                     respCode = &quot;503&quot;
-                    respMsg = (data != null &amp;&amp; data.length &gt; 9) ? new String(data, 9, data.length - 9, &quot;UTF-8&quot;) : &quot;No authorizer available&quot;
+                    respMsg = (data != null &amp;&amp; data.length &gt; 10) ? new String(data, 10, data.length - 10, &quot;UTF-8&quot;) : &quot;No authorizer available&quot;
                 }
                 latch.countDown()
             }
