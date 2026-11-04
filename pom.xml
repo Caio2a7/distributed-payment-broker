@@ -15,6 +15,7 @@
         <module>dpb-authorizer</module>
         <module>dpb-ledger</module>
         <module>dpb-gateway</module>
+        <module>dpb-eureka-server</module>
     </modules>
 
     <properties>
