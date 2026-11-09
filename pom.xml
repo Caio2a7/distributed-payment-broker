@@ -17,6 +17,7 @@
         <module>dpb-gateway</module>
         <module>dpb-eureka-server</module>
         <module>dpb-config-server</module>
+        <module>dpb-api-gateway</module>
     </modules>
 
     <properties>
