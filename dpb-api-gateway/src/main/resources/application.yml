@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: dpb-api-gateway
+  # sem optional: sem o Config Server o servico nao sobe
+  config:
+    import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+  cloud:
+    config:
+      fail-fast: true
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: orchestrator-route
+              uri: lb://DPB-ORCHESTRATOR
+              predicates:
+                - Path=/payments/**,/assistant/**
+          default-filters:
+            # token bucket no Redis: 1 token por requisicao; acima do limite, 429 Too Many Requests
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: ${RATE_LIMIT_REPLENISH:10}
+                redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST:20}
+                redis-rate-limiter.requestedTokens: 1
+            # Repete so GET: pagamento (POST) nao e idempotente.
+            - name: Retry
+              args:
+                retries: 3
+                methods: GET
+                series: SERVER_ERROR
+                exceptions: java.io.IOException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 500ms
+                  factor: 2
+                  basedOnPreviousValue: false
+
+# 8080 ja e do dpb-gateway legado (plug-in HTTP).
+server:
+  port: 8000
+
+management:
+  endpoint:
+    gateway:
+      access: read-only
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,gateway
+  tracing:
+    sampling:
+      probability: 1.0
+    export:
+      zipkin:
+        endpoint: ${ZIPKIN_URL:http://localhost:9411/api/v2/spans}
