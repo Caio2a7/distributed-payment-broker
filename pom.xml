@@ -18,6 +18,7 @@
         <module>dpb-eureka-server</module>
         <module>dpb-config-server</module>
         <module>dpb-api-gateway</module>
+        <module>dpb-validation-function</module>
     </modules>
 
     <properties>
