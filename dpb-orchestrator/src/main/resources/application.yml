@@ -1,0 +1,103 @@
+spring:
+  application:
+    name: dpb-orchestrator
+  # sem optional: sem o Config Server o servico nao sobe
+  config:
+    import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  cloud:
+    config:
+      fail-fast: true
+  threads:
+    virtual:
+      enabled: true
+server:
+  # duas instancias na mesma maquina: PORT=8101 na segunda
+  port: ${PORT:8100}
+
+# Ordem padrao das anotacoes: Retry(CircuitBreaker(RateLimiter(Bulkhead(chamada))))
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        registerHealthIndicator: true
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        slowCallDurationThreshold: 3s
+        slowCallRateThreshold: 80
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 3
+    instances:
+      dpbAi:
+        baseConfig: default
+        # caminho LLM (acima do limite) com RAG + ferramenta MCP leva de 2 a 4 s
+        slowCallDurationThreshold: 6s
+        # rejeicao do proprio RateLimiter/Bulkhead (carga alta) nao e falha do dpb-ai
+        ignoreExceptions:
+          - io.github.resilience4j.ratelimiter.RequestNotPermitted
+          - io.github.resilience4j.bulkhead.BulkheadFullException
+      validation:
+        baseConfig: default
+        slowCallDurationThreshold: 5s
+      legacy:
+        baseConfig: default
+        # 4xx do legado e regra de negocio (duplicado, lojista inexistente), nao falha do servico
+        ignoreExceptions:
+          - org.springframework.web.reactive.function.client.WebClientResponseException$BadRequest
+          - org.springframework.web.reactive.function.client.WebClientResponseException$NotFound
+          - org.springframework.web.reactive.function.client.WebClientResponseException$UnprocessableContent
+  retry:
+    instances:
+      dpbAi:
+        # so falha de conexao: o LoadBalancer manda a nova tentativa para a outra instancia.
+        # Timeout do LLM nao repete (dobraria a espera); vai direto para a regra local.
+        maxAttempts: 2
+        waitDuration: 100ms
+        retryExceptions:
+          - org.springframework.graphql.client.GraphQlTransportException
+      validation:
+        maxAttempts: 3
+        waitDuration: 200ms
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 2
+        ignoreExceptions:
+          - io.github.resilience4j.circuitbreaker.CallNotPermittedException
+          - org.springframework.web.reactive.function.client.WebClientResponseException$BadRequest
+  bulkhead:
+    instances:
+      dpbAi:
+        # no maximo 10 analises de risco simultaneas; a 11a vai para a regra local sem esperar
+        maxConcurrentCalls: 10
+        maxWaitDuration: 0
+      legacy:
+        maxConcurrentCalls: 50
+        maxWaitDuration: 100ms
+  ratelimiter:
+    instances:
+      dpbAi:
+        # protege o custo do Bedrock: 20 analises por segundo; acima disso, regra local
+        limitForPeriod: 20
+        limitRefreshPeriod: 1s
+        timeoutDuration: 0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # chaosmonkey so existe com o perfil chaos-monkey; na AWS o apps_sg so abre a porta 8100 para a VPC
+        include: health,info,prometheus,refresh,circuitbreakers,circuitbreakerevents,retryevents,chaosmonkey
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
+    ratelimiters:
+      enabled: true
+  tracing:
+    sampling:
+      probability: 1.0
+    export:
+      zipkin:
+        endpoint: ${ZIPKIN_URL:http://localhost:9411/api/v2/spans}
