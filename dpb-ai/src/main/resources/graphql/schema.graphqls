@@ -1,0 +1,25 @@
+type Query {
+    "Analise de risco de um pagamento ja validado."
+    riskAssessment(input: RiskInput!): RiskAssessment!
+}
+
+type Mutation {
+    "Conversa com o assistente; muda a memoria do lojista, por isso e mutation."
+    chat(merchantId: String!, message: String!): String!
+}
+
+input RiskInput {
+    mid: String!
+    operation: String!
+    brand: String!
+    "centavos (Int vai ate R$ 21 milhoes)"
+    amount: Int!
+    installments: Int!
+}
+
+type RiskAssessment {
+    decision: String!
+    score: Int!
+    reason: String
+    source: String!
+}
