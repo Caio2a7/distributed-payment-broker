@@ -19,6 +19,7 @@
         <module>dpb-config-server</module>
         <module>dpb-api-gateway</module>
         <module>dpb-orchestrator</module>
+        <module>dpb-ai</module>
         <module>dpb-validation-function</module>
     </modules>
 
