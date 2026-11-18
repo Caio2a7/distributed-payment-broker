@@ -20,6 +20,7 @@
         <module>dpb-api-gateway</module>
         <module>dpb-orchestrator</module>
         <module>dpb-ai</module>
+        <module>dpb-mcp-server</module>
         <module>dpb-validation-function</module>
     </modules>
 
