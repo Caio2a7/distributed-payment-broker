@@ -1,0 +1,50 @@
+# Infraestrutura de terceiros para rodar a unidade 3 localmente.
+# Uso: VAULT_TOKEN=... DPB_DB_PASSWORD=... docker compose up -d && scripts/vault-secrets.sh
+# Paineis: Zipkin :9411, Prometheus :9091, Grafana :3000 (dashboard "DPB - Unidade 3").
+services:
+  vault:
+    image: hashicorp/vault:2.2
+    cap_add: [IPC_LOCK]
+    ports: ["8200:8200"]
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_TOKEN:?defina VAULT_TOKEN}
+
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg18-trixie
+    ports: ["5432:5432"]
+    environment:
+      POSTGRES_DB: dpb
+      POSTGRES_USER: dpb
+      POSTGRES_PASSWORD: ${DPB_DB_PASSWORD:?defina DPB_DB_PASSWORD}
+
+  # baldes de tokens do RequestRateLimiter do API Gateway
+  redis:
+    image: redis:8.2-alpine
+    ports: ["6379:6379"]
+
+  zipkin:
+    image: openzipkin/zipkin:3.5
+    ports: ["9411:9411"]
+    # armazenamento em memoria com amostragem 100%: sem teto, o JMeter estoura o heap
+    environment:
+      MEM_MAX_SPANS: "50000"
+      JAVA_OPTS: "-Xms512m -Xmx512m -XX:+ExitOnOutOfMemoryError"
+    restart: unless-stopped
+
+  # Prometheus e Grafana na rede do host: raspam os servicos Spring que rodam fora do Docker
+  # (firewalls como o ufw barram conteiner -> host). 9091 porque 9090 e o TCP/UDP do gateway legado.
+  prometheus:
+    image: prom/prometheus:v3.7.3
+    network_mode: host
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--web.listen-address=:9091"]
+    volumes: ["./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+
+  grafana:
+    image: grafana/grafana:12.2.1
+    network_mode: host
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
