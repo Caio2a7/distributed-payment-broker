@@ -28,6 +28,11 @@ variable "authorizer_count" {
   description = "Quantidade de instâncias stateless do Authorizer (escalável: 2, 3, 4, etc.)"
 }
 
+variable "admin_cidr" {
+  type        = string
+  description = "Seu IP em CIDR (ex.: 1.2.3.4/32): unico que acessa SSH e paineis das maquinas novas"
+}
+
 provider "aws" {
   region = var.aws_region
 }
@@ -268,6 +273,113 @@ resource "aws_security_group" "internal_sg" {
   }
 }
 
+# Unidade 3, EC2 infra: so a porta do API Gateway fica aberta ao mundo (JMeter).
+resource "aws_security_group" "infra_sg" {
+  name        = "dpb-infra-sg"
+  description = "Eureka, Config, API Gateway e conteineres de terceiros"
+  vpc_id      = aws_vpc.dpb_vpc.id
+
+  ingress {
+    description = "API Gateway (JMeter)"
+    from_port   = 8000
+    to_port     = 8000
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    description = "SSH e paineis (Eureka 8761-8762, Grafana 3000, Zipkin 9411)"
+    from_port   = 0
+    to_port     = 65535
+    protocol    = "tcp"
+    cidr_blocks = [var.admin_cidr]
+  }
+
+  ingress {
+    description = "Comunicacao interna VPC"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["10.0.0.0/16"]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name = "dpb-infra-sg"
+  }
+}
+
+# Unidade 3, EC2 apps: nada aberto para a internet alem do SSH do admin.
+resource "aws_security_group" "apps_sg" {
+  name        = "dpb-apps-sg"
+  description = "Orchestrator, dpb-ai e MCP server"
+  vpc_id      = aws_vpc.dpb_vpc.id
+
+  ingress {
+    description = "SSH"
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = [var.admin_cidr]
+  }
+
+  ingress {
+    description = "Comunicacao interna VPC"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["10.0.0.0/16"]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name = "dpb-apps-sg"
+  }
+}
+
+# Perfil IAM da EC2 apps: o Spring AI chama o Bedrock sem chave de acesso no codigo.
+resource "aws_iam_role" "apps_role" {
+  name = "dpb-apps-role"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "ec2.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "apps_bedrock" {
+  name = "dpb-bedrock-invoke"
+  role = aws_iam_role.apps_role.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
+      Resource = "*"
+    }]
+  })
+}
+
+resource "aws_iam_instance_profile" "apps_profile" {
+  name = "dpb-apps-profile"
+  role = aws_iam_role.apps_role.name
+}
+
 # ============================================================
 # 4. CHAVE SSH AUTOMATICA
 # ============================================================
@@ -288,7 +400,7 @@ resource "local_file" "private_key" {
 }
 
 # ============================================================
-# 5. AMI E USER DATA (Amazon Linux 2023 + Java 17)
+# 5. AMI E USER DATA (Amazon Linux 2023 + Java 21)
 # ============================================================
 data "aws_ami" "al2023" {
   most_recent = true
@@ -313,6 +425,11 @@ locals {
     mkdir -p /opt/dpb
     chown -R ec2-user:ec2-user /opt/dpb
   EOF
+
+  # server1/server2 sao os peers do Eureka (perfis dos slides), ambos na EC2 infra.
+  spring_hosts = "echo '${local.infra_ip} server1 server2' >> /etc/hosts"
+  infra_ip     = "10.0.1.20"
+  apps_ip      = "10.0.1.30"
 }
 
 # ============================================================
@@ -325,7 +442,11 @@ resource "aws_instance" "gateway" {
   private_ip             = "10.0.1.10"
   vpc_security_group_ids = [aws_security_group.gateway_sg.id]
   key_name               = aws_key_pair.dpb_key_pair.key_name
-  user_data              = local.user_data_script
+  # IMDSv2: o token por sessao impede SSRF de ler as credenciais do perfil IAM
+  metadata_options {
+    http_tokens = "required"
+  }
+  user_data = local.user_data_script
 
   tags = {
     Name = "dpb-gateway"
@@ -348,7 +469,11 @@ resource "aws_instance" "ledger" {
   subnet_id              = aws_subnet.dpb_subnet.id
   vpc_security_group_ids = [aws_security_group.internal_sg.id]
   key_name               = aws_key_pair.dpb_key_pair.key_name
-  user_data              = local.user_data_script
+  # IMDSv2: o token por sessao impede SSRF de ler as credenciais do perfil IAM
+  metadata_options {
+    http_tokens = "required"
+  }
+  user_data = local.user_data_script
 
   tags = {
     Name = "dpb-ledger"
@@ -363,12 +488,134 @@ resource "aws_instance" "authorizer" {
   subnet_id              = aws_subnet.dpb_subnet.id
   vpc_security_group_ids = [aws_security_group.internal_sg.id]
   key_name               = aws_key_pair.dpb_key_pair.key_name
-  user_data              = local.user_data_script
+  # IMDSv2: o token por sessao impede SSRF de ler as credenciais do perfil IAM
+  metadata_options {
+    http_tokens = "required"
+  }
+  user_data = local.user_data_script
 
   tags = {
     Name = "dpb-authorizer-${count.index + 1}"
     Role = "authorizer"
   }
+}
+
+resource "aws_instance" "infra" {
+  ami                    = data.aws_ami.al2023.id
+  instance_type          = "m7i-flex.large"
+  subnet_id              = aws_subnet.dpb_subnet.id
+  private_ip             = local.infra_ip
+  vpc_security_group_ids = [aws_security_group.infra_sg.id]
+  key_name               = aws_key_pair.dpb_key_pair.key_name
+  # IMDSv2: o token por sessao impede SSRF de ler as credenciais do perfil IAM
+  metadata_options {
+    http_tokens = "required"
+  }
+  user_data = join("\n", [
+    local.user_data_script,
+    local.spring_hosts,
+    "dnf install -y docker",
+    "systemctl enable --now docker",
+    "usermod -aG docker ec2-user",
+  ])
+
+  root_block_device {
+    volume_size = 20
+  }
+
+  tags = {
+    Name = "dpb-infra"
+    Role = "infra"
+  }
+}
+
+resource "aws_instance" "apps" {
+  ami                    = data.aws_ami.al2023.id
+  instance_type          = "m7i-flex.large"
+  subnet_id              = aws_subnet.dpb_subnet.id
+  private_ip             = local.apps_ip
+  vpc_security_group_ids = [aws_security_group.apps_sg.id]
+  key_name               = aws_key_pair.dpb_key_pair.key_name
+  # IMDSv2: o token por sessao impede SSRF de ler as credenciais do perfil IAM
+  metadata_options {
+    http_tokens = "required"
+  }
+  iam_instance_profile = aws_iam_instance_profile.apps_profile.name
+  # uvx roda o MCP de terceiro (mcp-server-fetch) como processo filho do dpb-ai
+  user_data = join("\n", [
+    local.user_data_script,
+    local.spring_hosts,
+    "sudo -u ec2-user bash -c 'curl -LsSf https://astral.sh/uv/install.sh | sh'",
+  ])
+
+  tags = {
+    Name = "dpb-apps"
+    Role = "apps"
+  }
+}
+
+# ============================================================
+# 6b. LAMBDA: validacao de cartao (Spring Cloud Function)
+# ============================================================
+resource "aws_iam_role" "validation_role" {
+  name = "dpb-validation-role"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "lambda.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "validation_logs" {
+  role       = aws_iam_role.validation_role.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+}
+
+locals {
+  validation_jar = "${path.module}/../dpb-validation-function/target/dpb-validation-function-1.0.0-aws.jar"
+}
+
+resource "aws_lambda_function" "validation" {
+  function_name    = "dpb-validation"
+  role             = aws_iam_role.validation_role.arn
+  runtime          = "java21"
+  handler          = "org.springframework.cloud.function.adapter.aws.FunctionInvoker::handleRequest"
+  filename         = local.validation_jar
+  source_code_hash = filebase64sha256(local.validation_jar)
+  memory_size      = 1024
+  timeout          = 30
+
+  environment {
+    variables = {
+      spring_cloud_function_definition = "validate"
+    }
+  }
+}
+
+# A funcao so valida Luhn/validade, sem dado sensivel: URL publica basta e evita SigV4 no orchestrator.
+resource "aws_lambda_function_url" "validation" {
+  function_name      = aws_lambda_function.validation.function_name
+  authorization_type = "NONE"
+}
+
+# URLs criadas a partir de out/2025 exigem as duas permissoes (InvokeFunctionUrl e InvokeFunction).
+resource "aws_lambda_permission" "validation_url" {
+  statement_id           = "FunctionUrlPublic"
+  action                 = "lambda:InvokeFunctionUrl"
+  function_name          = aws_lambda_function.validation.function_name
+  principal              = "*"
+  function_url_auth_type = "NONE"
+}
+
+# shortcut: sem a condicao lambda:InvokedViaFunctionUrl (provider 5.x nao tem); exposicao igual a da URL publica.
+resource "aws_lambda_permission" "validation_invoke" {
+  statement_id  = "FunctionUrlInvoke"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.validation.function_name
+  principal     = "*"
 }
 
 # ============================================================
@@ -401,12 +648,27 @@ output "authorizer_private_ips" {
   value       = aws_instance.authorizer[*].private_ip
 }
 
+output "infra_public_ip" {
+  value = aws_instance.infra.public_ip
+}
+
+output "apps_public_ip" {
+  value = aws_instance.apps.public_ip
+}
+
+output "validation_url" {
+  description = "Function URL da Lambda de validacao (DPB_VALIDATIONURL do orchestrator)"
+  value       = "${aws_lambda_function_url.validation.function_url}validate"
+}
+
 output "ssh_commands" {
   description = "Comandos diretos para acesso SSH a cada instancia"
   value = merge(
     {
       gateway = "ssh -i dpb-key.pem ec2-user@${aws_eip.gateway_eip.public_ip}"
       ledger  = "ssh -i dpb-key.pem ec2-user@${aws_instance.ledger.public_ip}"
+      infra   = "ssh -i dpb-key.pem ec2-user@${aws_instance.infra.public_ip}"
+      apps    = "ssh -i dpb-key.pem ec2-user@${aws_instance.apps.public_ip}"
     },
     { for idx, ip in aws_instance.authorizer[*].public_ip : "authorizer_${idx + 1}" => "ssh -i dpb-key.pem ec2-user@${ip}" }
   )
