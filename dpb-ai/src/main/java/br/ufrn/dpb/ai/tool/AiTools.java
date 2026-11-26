@@ -16,7 +16,7 @@ import java.util.logging.Logger;
 @Component
 public class AiTools {
     private static final Logger LOGGER = Logger.getLogger(AiTools.class.getName());
-    // o risco so precisa do historico do lojista, buscar na web ia deixar a decisao lenta
+    // o risco so precisa do historico do lojista
     private static final Set<String> RISK_TOOLS = Set.of("saldo", "extrato");
 
     private final List<ToolCallback> all;
