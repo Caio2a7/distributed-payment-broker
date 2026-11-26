@@ -76,7 +76,7 @@ public class LookupClient {
             }
             return JsonCodec.decode(response.body(), REFERENCES);
         } catch (IOException e) {
-            return staleOrFail(objectId, stale, e.getMessage());
+            return staleOrFail(objectId, stale, e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return staleOrFail(objectId, stale, "interrupted");
