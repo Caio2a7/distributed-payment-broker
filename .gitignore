@@ -6,7 +6,6 @@
 *.key
 
 # Permite versionar o template de exemplo
-!.env.example
 
 # Terraform
 **/.terraform/
