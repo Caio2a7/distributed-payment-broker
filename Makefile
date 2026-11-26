@@ -9,7 +9,7 @@ build: $(DEV_ENV)
 	@command -v uvx >/dev/null || { echo "instale o uv (uvx): o dpb-ai sobe o mcp-server-fetch com ele"; exit 1; }
 	@command -v docker >/dev/null || { echo "instale o Docker: a infra local roda no docker compose"; exit 1; }
 	@grep -qw server1 /etc/hosts || echo '127.0.0.1 server1 server2' | sudo tee -a /etc/hosts >/dev/null
-	mvn -q clean package
+	mvn -q clean package -Dmaven.test.redirectTestOutputToFile=true
 	@echo "build ok; suba com make run"
 
 $(DEV_ENV):
