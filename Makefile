@@ -10,7 +10,7 @@ build: $(DEV_ENV)
 	@command -v docker >/dev/null || { echo "instale o Docker: a infra local roda no docker compose"; exit 1; }
 	@grep -qw server1 /etc/hosts || echo '127.0.0.1 server1 server2' | sudo tee -a /etc/hosts >/dev/null
 	mvn -q clean package -Dmaven.test.redirectTestOutputToFile=true
-	@echo "build ok; suba com make run"
+	@echo "build ok"
 
 $(DEV_ENV):
 	@mkdir -p $(RUN)
