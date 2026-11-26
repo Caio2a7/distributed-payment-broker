@@ -15,7 +15,7 @@ A infraestrutura é provisionada em uma **VPC dedicada** com roteamento interno 
                                                 │
                           ┌─────────────────────┼─────────────────────┐
                           │                     │ (Portas Públicas:   │
-                     SSH (Porta 22)        9090, 8080, 50051)    SSH (Porta 22)
+                     SSH (Porta 22)        9090, 8080)           SSH (Porta 22)
                           │                     │                     │
                           ▼                     ▼                     ▼
 ┌─────────────────────────────────────────────────────────────────────────────────────┐
@@ -26,8 +26,6 @@ A infraestrutura é provisionada em uma **VPC dedicada** com roteamento interno 
 │  - Regra 100: SSH (22)                                                              │
 │  - Regra 110: HTTP POST (8080)                                                      │
 │  - Regra 120: TCP (9090)                                                            │
-│  - Regra 130: UDP (9090)                                                            │
-│  - Regra 140: gRPC Stream (50051)                                                   │
 │  - Regra 150: Tráfego Interno VPC (10.0.0.0/16)                                     │
 │  - Regras 160/170: Portas Efêmeras de Retorno (1024-65535)                          │
 │                                                                                     │
@@ -35,7 +33,7 @@ A infraestrutura é provisionada em uma **VPC dedicada** com roteamento interno 
 │  │ [EC2: dpb-broker] (t3.micro - Amazon Linux 2023)                             │  │
 │  │ - IP Público Fixo: AWS Elastic IP (EIP)                                      │  │
 │  │ - IP Privado Fixo: 10.0.1.10 (Âncora do Cluster)                              │  │
-│  │ - Portas Públicas: 22 (SSH), 9090 (UDP/TCP), 8080 (HTTP), 50051 (gRPC)        │  │
+│  │ - Portas Públicas: 22 (SSH), 9090 (TCP), 8080 (HTTP)                          │  │
 │  └──────────────────────────────────────┬────────────────────────────────────────┘  │
 │                                         │                                           │
 │                                         │ Rede Interna (VPC 10.0.1.0/24)            │
@@ -60,12 +58,12 @@ Todas as instâncias utilizam **`t3.micro`** com virtualização HVM e sistema o
 
 | Componente | Papel | Estado | Tipo EC2 | IP Privado | IP Público | Portas de Entrada |
 | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| **`dpb-broker`** | API Gateway & Load Balancer | Stateless | `t3.micro` | `10.0.1.10` (Fixo) | **Elastic IP** (Fixo) | `22`, `9090` (UDP/TCP), `8080`, `50051` |
+| **`dpb-broker`** | Broker central (Lookup + plug-ins HTTP e TCP) | Stateless | `t3.micro` | `10.0.1.10` (Fixo) | **Elastic IP** (Fixo) | `22`, `9090` (TCP), `8080` (HTTP) |
 | **`dpb-ledger`** | Banco & Livro-Razão Contábil | **Stateful** | `t3.micro` | Dinâmico (DHCP) | Dinâmico (SSH) | `22` (SSH) + VPC Interna (`10.0.0.0/16`) |
 | **`dpb-authorizer`** | Autorizador de Cartões (count = N) | **Stateless** | `t3.micro` | Dinâmico (DHCP) | Dinâmico (SSH) | `22` (SSH) + VPC Interna (`10.0.0.0/16`) |
 
 * **Escalabilidade:** A quantidade de instâncias do `authorizer` é controlada pela variável `authorizer_count` no Terraform (padrão: 2).
-* **Runtime:** Amazon Corretto Java 17 Headless (instalado automaticamente via Cloud-Init).
+* **Runtime:** Amazon Corretto Java 21 Headless (instalado automaticamente via Cloud-Init).
 * **Armazenamento:** 8 GB EBS gp3 (SSD).
 
 ---
@@ -77,16 +75,13 @@ Todas as instâncias utilizam **`t3.micro`** com virtualização HVM e sistema o
    * Elimina o custo de conexão/desconexão e previne esgotamento de portas no kernel sob alta carga.
    * Possui timeout de proteção configurado como $10 \times \text{heartbeatInterval}$ ($30\text{ segundos}$).
 
-2. **Singular Update Queue (*Patterns of Distributed Systems*):**
-   * Implementado no `dpb-ledger`. O recebimento de rede enfileira as requisições em uma `BlockingQueue` concorrente e uma única thread dedicada processa as alterações de saldo de forma estritamente sequencial, eliminando qualquer condição de corrida no saldo das lojas.
-
-3. **Self-Registration & Service Discovery:**
+2. **Self-Registration & Service Discovery:**
    * Ledger e Authorizers enviam `REGISTER` ao subir, com os Object Ids que hospedam e a duração do lease. O Broker os guarda no `Lookup` do middleware (ver `middleware.md`).
 
-4. **Heartbeat & Resiliência (Leasing):**
+3. **Heartbeat & Resiliência (Leasing):**
    * Cada nó envia `HEARTBEAT` a cada 3 segundos, renovando seu lease de 9 segundos. Lease vencido ou conexão caída removem o nó do `Lookup`.
 
-5. **Load Balancing Round-Robin (GoF Strategy):**
+4. **Load Balancing Round-Robin (GoF Strategy):**
    * As requisições externas são distribuídas equitativamente entre todas as instâncias ativas do Authorizer.
 
 ---
@@ -98,9 +93,7 @@ Para respeitar os limites da conta gratuita da AWS e **evitar qualquer custo de 
 ### Regras de Entrada (Ingress):
 * **Regra 100 (`TCP 22`):** Permite acesso SSH administrativo.
 * **Regra 110 (`TCP 8080`):** Permite requisições HTTP REST (JMeter).
-* **Regra 120 (`TCP 9090`):** Permite conexões TCP (JMeter + Single-Socket Channel interno).
-* **Regra 130 (`UDP 9090`):** Permite datagramas UDP (JMeter).
-* **Regra 140 (`TCP 50051`):** Permite chamadas gRPC Streaming (JMeter).
+* **Regra 120 (`TCP 9090`):** Permite conexões TCP (nós internos e JMeter).
 * **Regra 150 (`ALL 10.0.0.0/16`):** Permite comunicação irrestrita entre os nós internos dentro da VPC.
 * **Regras 160 e 170 (`TCP/UDP 1024-65535`):** Permite tráfego de retorno em portas efêmeras.
 
@@ -117,22 +110,11 @@ A partir da raiz do repositório:
 ./cloud/deploy.sh
 ```
 
-### Passo 2: Testar com o Cliente Python ou JMeter
-Após o deploy, o script exibirá o **IP Público Fixo do Broker**.
-
-Execute os testes apontando para a nuvem:
+### Passo 2: Testar via HTTP ou JMeter
+Após o deploy, o script exibirá o **IP Público Fixo do Broker**:
 ```bash
-# Executar 20 pagamentos via UDP:
-BROKER_HOST="<IP_PUBLICO_BROKER>" ./scripts/unidade2/run-20-payments.sh udp
-
-# Executar 20 pagamentos via TCP:
-BROKER_HOST="<IP_PUBLICO_BROKER>" ./scripts/unidade2/run-20-payments.sh tcp
-
-# Executar 20 pagamentos via HTTP:
-BROKER_HOST="<IP_PUBLICO_BROKER>" ./scripts/unidade2/run-20-payments.sh http
-
-# Executar 20 pagamentos via gRPC:
-BROKER_HOST="<IP_PUBLICO_BROKER>" ./scripts/unidade2/run-20-payments.sh grpc
+curl -X POST http://<IP_PUBLICO_BROKER>:8080/payments/authorize -d '{"mid":"100202604812345","operation":"PAYMENT","cardNumber":"4111111111111111","expMonth":12,"expYear":2028,"amount":10000,"installments":1}'
+jmeter -t scripts/unidade2/dpb-load-test.jmx -Jhost=<IP_PUBLICO_BROKER>
 ```
 
 ### Passo 3: Escalar o Authorizer (Ex: subir 4 instâncias)

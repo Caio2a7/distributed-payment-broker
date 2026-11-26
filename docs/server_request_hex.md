@@ -1,17 +1,18 @@
-# Requisição binária na mão (UDP)
+# Requisição binária na mão (TCP)
 
 Cotação de taxa `fees/quote` (cartão Visa, R$ 100,00, 3 parcelas), requestId 7:
 
 ```bash
-printf '\x01\x00\x00\x00\x07\x00\x00\x00\x2e\x04\x66\x65\x65\x73\x05\x71\x75\x6f\x74\x65\x00\x00\x10\x34\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x00\x00\x00\x00\x00\x00\x27\x10\x00\x00\x00\x00\x00\x00\x00\x03' \
-  | nc -u -w 2 127.0.0.1 9090 | xxd -p
-# 0200000007000000110100000000000001900000000000002580
+{ printf '\x00\x00\x00\x37\x01\x00\x00\x00\x07\x00\x00\x00\x2e\x04\x66\x65\x65\x73\x05\x71\x75\x6f\x74\x65\x00\x00\x10\x34\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x00\x00\x00\x00\x00\x00\x27\x10\x00\x00\x00\x00\x00\x00\x00\x03'; sleep 1; } \
+  | nc -w 2 127.0.0.1 9090 | xxd -p
+# 0000001a0200000007000000110100000000000001900000000000002580
 ```
 
 ## Requisição
 
 | Ordem | Campo | Tipo | Hex |
 |---|---|---|---|
+| 0 | tamanho do frame (55) | i32 | `00000037` |
 | 1 | `type` (REQUEST) | u8 | `01` |
 | 2 | `requestId` | i32 | `00000007` |
 | 3 | `payloadLength` (46) | i32 | `0000002e` |
@@ -29,6 +30,7 @@ Os campos 8 a 10 seguem a ordem dos parâmetros de `FeeController.quote`.
 
 | Campo | Hex | Valor |
 |---|---|---|
+| tamanho do frame | `0000001a` | 26 |
 | `type` | `02` | RESPONSE |
 | `requestId` | `00000007` | 7 |
 | `payloadLength` | `00000011` | 17 |
@@ -36,4 +38,4 @@ Os campos 8 a 10 seguem a ordem dos parâmetros de `FeeController.quote`.
 | `feeAmount` | `0000000000000190` | 400 |
 | `liquidAmount` | `0000000000002580` | 9600 |
 
-No TCP, a mesma mensagem vai precedida de um `i32` com o tamanho total (framing do `SingleSocketChannel`).
+O campo 0 é o framing do `SingleSocketChannel`: um `i32` com o tamanho da mensagem, que vem antes de cada mensagem nos dois sentidos.

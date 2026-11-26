@@ -1,6 +1,6 @@
 # Distributed Payment Broker (DPB)
 
-Sistema distribuído de intermediação de pagamentos sobre um middleware próprio de objetos remotos (Remoting Patterns), com balanceamento Round-Robin, leases e suporte concorrente a HTTP/JSON (8080), TCP (9090), UDP (9090) e gRPC (50051).
+Sistema distribuído de intermediação de pagamentos sobre um middleware próprio de objetos remotos (Remoting Patterns), com balanceamento Round-Robin, leases e dois protocolos: HTTP/JSON (8080) e TCP binário (9090).
 
 ## Requisitos
 
@@ -34,10 +34,10 @@ make
 Equivale a `make build` ou `mvn clean package` (roda também os testes do middleware).
 
 Módulos:
-- `dpb-middleware`: o middleware (Broker, Invoker, Requestor, Lookup, plug-ins HTTP/TCP/UDP, ciclo de vida, interceptors). Guia dos padrões e exemplos HTTP em [middleware.md](middleware.md). É embutido nos três JARs pelo `maven-shade-plugin`.
-- `dpb-broker`: Broker central sem objetos próprios; plug-ins + Lookup (e o plug-in gRPC). Não é API Gateway: o único API Gateway é o `dpb-api-gateway` (unidade 3).
+- `dpb-middleware`: o middleware (Broker, Invoker, Requestor, Lookup, plug-ins HTTP e TCP, ciclo de vida, interceptors). Guia dos padrões e exemplos HTTP em [middleware.md](middleware.md). É embutido nos três JARs pelo `maven-shade-plugin`.
+- `dpb-broker`: Broker central sem objetos próprios; plug-ins HTTP e TCP + Lookup. Não é API Gateway: o único API Gateway é o `dpb-api-gateway` (unidade 3).
 - `dpb-authorizer`: objetos `payments` (pool) e `fees` (por requisição).
-- `dpb-ledger`: objetos `ledger` (estático, Singular Update Queue) e `statement` (por cliente, com passivação).
+- `dpb-ledger`: objetos `ledger` (estático) e `statement` (por cliente, com passivação).
 
 Artefatos executáveis gerados:
 - dpb-broker/target/dpb-broker-1.0.0.jar
@@ -57,12 +57,12 @@ make stop
 
 Para iniciar manualmente, use terminais separados na seguinte ordem:
 
-1. Broker central (inicializa as portas 8080, 9090 e 50051):
+1. Broker central (inicializa as portas 8080 e 9090):
 ```bash
 java -jar dpb-broker/target/dpb-broker-1.0.0.jar
 ```
 
-2. Ledger (nó contábil stateful com fila sequencial):
+2. Ledger (nó contábil stateful):
 ```bash
 java -jar dpb-ledger/target/dpb-ledger-1.0.0.jar
 ```
@@ -91,14 +91,6 @@ jmeter -n -t scripts/unidade2/dpb-metrics-test.jmx -Jthreads=20 -Jrampup=5 -Jloo
 curl -X POST localhost:8080/payments/authorize -d '{"mid":"100202604812345","operation":"PAYMENT","cardNumber":"4111111111111111","expMonth":12,"expYear":2028,"amount":10000,"installments":1}'
 curl -H "X-Merchant-Id: 100202604812345" localhost:8080/ledger/balance
 curl localhost:8080/_lookup
-```
-
-- Cliente manual para testes pontuais de cada protocolo (`--host 127.0.0.1` para ignorar o `.env`):
-```bash
-python3 scripts/unidade2/pay.py -p http
-python3 scripts/unidade2/pay.py -p tcp
-python3 scripts/unidade2/pay.py -p udp
-python3 scripts/unidade2/pay.py -p grpc
 ```
 
 ## Unidade 3: microsserviços Spring
