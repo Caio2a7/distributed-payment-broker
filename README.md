@@ -1,14 +1,5 @@
 # Distributed Payment Broker
 
-![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot&logoColor=white)
-![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025.1-6DB33F?logo=spring&logoColor=white)
-![Spring AI](https://img.shields.io/badge/Spring%20AI-2.0-6DB33F?logo=spring&logoColor=white)
-![AWS](https://img.shields.io/badge/AWS-EC2%20%7C%20Lambda%20%7C%20Bedrock-FF9900?logo=amazonwebservices&logoColor=white)
-![Terraform](https://img.shields.io/badge/Terraform-IaC-844FBA?logo=terraform&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![GraphQL](https://img.shields.io/badge/GraphQL-E10098?logo=graphql&logoColor=white)
-
 A card-acquiring platform built in two layers:
 
 1. **A remote-object middleware written from scratch** (no Spring, no RPC framework) that implements the *Remoting Patterns* catalog over its own binary TCP protocol and HTTP/JSON. The legacy core (payment authorizer and merchant ledger) runs on it.
