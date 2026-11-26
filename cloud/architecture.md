@@ -7,9 +7,9 @@ Este documento descreve a topologia de rede, controle de portas via Network ACL 
 ## 1. Topologia de Rede e Padrão de Auto-Registro (Self-Registration)
 
 A infraestrutura é provisionada em uma **VPC dedicada** com roteamento interno e padrão **Self-Registration (Auto-Registro)**:
-* O **`dpb-broker`** é a âncora fixa do cluster: possui **Elastic IP público fixo** e **IP privado estático `10.0.1.10`**.
-* O **`dpb-ledger`** e as instâncias do **`dpb-authorizer`** recebem IPs privados dinâmicos via DHCP da VPC, sobem os próprios plug-ins (authorizer em `8081`/`9081`, ledger em `8082`/`9082`) e se registram no Lookup do broker em `10.0.1.10:9090`, informando objetos e portas.
-* **Direct Broker:** quem chama pergunta ao Lookup (`10.0.1.10:8080/_lookup/{objeto}`) e conecta direto no nó. O broker não repassa chamadas.
+* O **`dpb-ledger`** é a âncora fixa do cluster: hospeda o Lookup e tem **IP privado estático `10.0.1.10`**. Sobe os plug-ins em `8082`/`9082`.
+* As instâncias do **`dpb-authorizer`** recebem IPs privados dinâmicos via DHCP da VPC, sobem os próprios plug-ins (`8081`/`9081`) e se registram no Lookup em `10.0.1.10:9082`, informando objetos e portas. O ledger se registra nele também.
+* **Direct Broker:** não há processo broker. Quem chama pergunta ao Lookup (`10.0.1.10:8082/_lookup/{objeto}`) e conecta direto no nó.
 
 ```text
                     INTERNET (só SSH; JMeter e clientes entram pelo API Gateway :8000)
@@ -29,23 +29,22 @@ A infraestrutura é provisionada em uma **VPC dedicada** com roteamento interno 
 │  - Regras 160/170: Portas Efêmeras de Retorno (1024-65535)                          │
 │                                                                                     │
 │  ┌───────────────────────────────────────────────────────────────────────────────┐  │
-│  │ [EC2: dpb-broker] (t3.micro - Amazon Linux 2023)                             │  │
-│  │ - IP Público Fixo: AWS Elastic IP (EIP)                                      │  │
+│  │ [EC2: dpb-ledger] (t3.micro - Amazon Linux 2023)                             │  │
+│  │ - Stateful, hospeda o Lookup                                                 │  │
 │  │ - IP Privado Fixo: 10.0.1.10 (Âncora do Cluster)                              │  │
-│  │ - Porta pública: 22 (SSH). 8080 e 9090 só de dentro da VPC                    │  │
+│  │ - Porta pública: 22 (SSH). 8082 e 9082 só de dentro da VPC                    │  │
 │  └──────────────────────────────────────┬────────────────────────────────────────┘  │
-│                                         │                                           │
 │                                         │ Rede Interna (VPC 10.0.1.0/24)            │
-│                                         │ (registro e heartbeat no TCP 9090)        │
-│                       ┌─────────────────┼─────────────────┐                         │
-│                       ▼                 ▼                 ▼                         │
-│  ┌───────────────────────────┐ ┌────────────────┐ ┌───────────────────────────────┐ │
-│  │ [EC2: dpb-authorizer-1]   │ │[authorizer-N]  │ │ [EC2: dpb-ledger]             │ │
-│  │ - Stateless (Instância 1) │ │- Stateless (N) │ │ - Stateful                    │ │
-│  │ - IP Privado: Dinâmico    │ │- IP: Dinâmico  │ │ - IP Privado: Dinâmico        │ │
-│  │ - Self-Registration TCP   │ │- Self-Registr. │ │ - Self-Registration TCP       │ │
-│  │ - 8081/9081 só da VPC     │ │- 8081/9081 VPC │ │ - 8082/9082 só da VPC         │ │
-│  └───────────────────────────┘ └────────────────┘ └───────────────────────────────┘ │
+│                                         │ (registro e heartbeat no TCP 9082)        │
+│                       ┌─────────────────┴─────────────────┐                         │
+│                       ▼                                   ▼                         │
+│  ┌───────────────────────────┐                   ┌───────────────────────────────┐ │
+│  │ [EC2: dpb-authorizer-1]   │                   │ [EC2: dpb-authorizer-N]       │ │
+│  │ - Stateless               │                   │ - Stateless                   │ │
+│  │ - IP Privado: Dinâmico    │                   │ - IP Privado: Dinâmico        │ │
+│  │ - Self-Registration TCP   │                   │ - Self-Registration TCP       │ │
+│  │ - 8081/9081 só da VPC     │                   │ - 8081/9081 só da VPC         │ │
+│  └───────────────────────────┘                   └───────────────────────────────┘ │
 └─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -57,8 +56,7 @@ Todas as instâncias utilizam **`t3.micro`** com virtualização HVM e sistema o
 
 | Componente | Papel | Estado | Tipo EC2 | IP Privado | IP Público | Portas de Entrada |
 | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| **`dpb-broker`** | Lookup do Direct Broker (plug-ins HTTP e TCP, não repassa chamadas) | Stateless | `t3.micro` | `10.0.1.10` (Fixo) | **Elastic IP** (Fixo) | `22` (SSH) + `8080` e `9090` só da VPC (`10.0.0.0/16`) |
-| **`dpb-ledger`** | Banco & Livro-Razão Contábil | **Stateful** | `t3.micro` | Dinâmico (DHCP) | Dinâmico (SSH) | `22` (SSH) + VPC Interna (`10.0.0.0/16`) |
+| **`dpb-ledger`** | Banco & Livro-Razão Contábil, hospeda o Lookup | **Stateful** | `t3.micro` | `10.0.1.10` (Fixo) | Dinâmico (SSH) | `22` (SSH) + VPC Interna (`10.0.0.0/16`) |
 | **`dpb-authorizer`** | Autorizador de Cartões (count = N) | **Stateless** | `t3.micro` | Dinâmico (DHCP) | Dinâmico (SSH) | `22` (SSH) + VPC Interna (`10.0.0.0/16`) |
 
 * **Escalabilidade:** A quantidade de instâncias do `authorizer` é controlada pela variável `authorizer_count` no Terraform (padrão: 2).
@@ -70,11 +68,11 @@ Todas as instâncias utilizam **`t3.micro`** com virtualização HVM e sistema o
 ## 3. Padrões Distribuídos Aplicados na Nuvem
 
 1. **Single-Socket Channel (*Patterns of Distributed Systems*):**
-   * Cada nó mantém uma única conexão TCP com o Lookup (`10.0.1.10:9090`) para registro e heartbeat.
+   * Cada nó mantém uma única conexão TCP com o Lookup (`10.0.1.10:9082`) para registro e heartbeat.
    * Quem chama um nó abre uma conexão TCP direta com ele e a reaproveita para todas as chamadas, multiplexadas por `requestId`.
 
 2. **Self-Registration & Service Discovery:**
-   * Ledger e Authorizers enviam `REGISTER` ao subir, com os Object Ids que hospedam, as portas HTTP e TCP e a duração do lease. O broker os guarda no `Lookup` do middleware (ver `middleware.md`).
+   * Ledger e Authorizers enviam `REGISTER` ao subir, com os Object Ids que hospedam, as portas HTTP e TCP e a duração do lease. O ledger os guarda no `Lookup` do middleware (ver `middleware.md`).
 
 3. **Heartbeat & Resiliência (Leasing):**
    * Cada nó envia `HEARTBEAT` a cada 3 segundos, renovando seu lease de 9 segundos. Lease vencido ou conexão caída removem o nó do `Lookup`.
@@ -94,7 +92,7 @@ Para respeitar os limites da conta gratuita da AWS e **evitar qualquer custo de 
 * **Regras 160 e 170 (`TCP/UDP 1024-65535`):** Permite tráfego de retorno em portas efêmeras.
 
 ### Única porta de entrada: o API Gateway
-Nenhum processo do legado aceita conexão de fora da VPC. O broker (`dpb-broker-sg`) libera `8080` e `9090` só para `10.0.0.0/16`, e os nós (`dpb-internal-sg`) só aceitam tráfego da VPC: o orchestrator e o MCP server consultam o Lookup no `8080` e chamam os nós direto, e os nós se registram no `9090`. Clientes e JMeter entram pelo API Gateway (`:8000`), que repassa ao orchestrator.
+Nenhum processo do legado aceita conexão de fora da VPC: ledger e authorizers estão no `dpb-internal-sg`, que só aceita tráfego da VPC. O orchestrator e o MCP server consultam o Lookup em `10.0.1.10:8082` e chamam os nós direto, e os nós se registram em `10.0.1.10:9082`. Clientes e JMeter entram pelo API Gateway (`:8000`), que repassa ao orchestrator.
 
 ### Regras de Saída (Egress):
 * **Regra 100 (`ALL 0.0.0.0/0`):** Saída livre para internet para downloads de pacotes do sistema operacional (`dnf install`) e respostas a clientes.
