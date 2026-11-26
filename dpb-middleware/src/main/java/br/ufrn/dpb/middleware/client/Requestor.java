@@ -4,6 +4,7 @@ import br.ufrn.dpb.middleware.annotation.Header;
 import br.ufrn.dpb.middleware.annotation.MethodMapping;
 import br.ufrn.dpb.middleware.annotation.OneWay;
 import br.ufrn.dpb.middleware.annotation.RemoteObject;
+import br.ufrn.dpb.middleware.annotation.SyncWithServer;
 import br.ufrn.dpb.middleware.broker.Broker;
 import br.ufrn.dpb.middleware.invoker.Invoker;
 import br.ufrn.dpb.middleware.marshaller.BinaryCodec;
@@ -11,6 +12,7 @@ import br.ufrn.dpb.middleware.protocol.Invocation;
 import br.ufrn.dpb.middleware.protocol.RemotingException;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.Proxy;
 import java.lang.reflect.Type;
@@ -66,33 +68,74 @@ public class Requestor {
                 : remoteCall(remote.id(), method, args != null ? args : new Object[0]));
     }
 
+    // o modo sai da assinatura: anotacao nos void, PollObject no retorno ou ResultCallback no parametro
+    @SuppressWarnings("unchecked")
     private Object remoteCall(String objectId, Method method, Object[] args) {
         MethodMapping mapping = method.getAnnotation(MethodMapping.class);
         if (mapping == null) {
             throw new IllegalStateException(method + " has no @MethodMapping");
         }
         Invocation inv = toInvocation(objectId, mapping.path(), method, args);
-        if (method.isAnnotationPresent(OneWay.class)) {
-            if (method.getReturnType() != void.class) {
-                throw new IllegalStateException(method + " is @OneWay and must return void");
-            }
+        boolean oneWay = method.isAnnotationPresent(OneWay.class);
+        int callback = callbackIndex(method);
+        if ((oneWay || method.isAnnotationPresent(SyncWithServer.class) || callback >= 0) && method.getReturnType() != void.class) {
+            throw new IllegalStateException(method + " must return void");
+        }
+        if (oneWay) {
             fireAndForget(inv);
             return null;
         }
-        byte[] result = invoke(inv);
-        if (method.getReturnType() == void.class) {
+        if (method.isAnnotationPresent(SyncWithServer.class)) {
+            syncWithServer(inv);
             return null;
         }
-        return BinaryCodec.decode(result, new Type[]{method.getGenericReturnType()})[0];
+        if (callback >= 0) {
+            ResultCallback<Object> cb = (ResultCallback<Object>) args[callback];
+            decoded(inv, typeArgument(method.getGenericParameterTypes()[callback]))
+                .whenComplete((result, e) -> cb.onResult(result, e == null ? null : RemotingException.of(e)));
+            return null;
+        }
+        if (method.getReturnType() == PollObject.class) {
+            return new PollObject<>(decoded(inv, typeArgument(method.getGenericReturnType())));
+        }
+        if (method.getReturnType() == void.class) {
+            invoke(inv);
+            return null;
+        }
+        return await(decoded(inv, method.getGenericReturnType()));
     }
 
-    // @Header vai pro contexto, o resto vai no corpo binario na ordem do metodo
+    private CompletableFuture<Object> decoded(Invocation inv, Type type) {
+        return broker.dispatch(inv, Broker.Mode.TWOWAY).thenApply(bytes -> BinaryCodec.decode(bytes, new Type[]{type})[0]);
+    }
+
+    private static int callbackIndex(Method method) {
+        Class<?>[] types = method.getParameterTypes();
+        for (int i = 0; i < types.length; i++) {
+            if (types[i] == ResultCallback.class) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static Type typeArgument(Type type) {
+        if (!(type instanceof ParameterizedType p)) {
+            throw new IllegalStateException(type + " needs a type argument, like PollObject<Integer>");
+        }
+        return p.getActualTypeArguments()[0];
+    }
+
+    // @Header vai pro contexto, o callback fica de fora e o resto vai no corpo binario na ordem do metodo
     private static Invocation toInvocation(String objectId, String operation, Method method, Object[] args) {
         Map<String, String> context = new HashMap<>();
         List<Object> bodyValues = new ArrayList<>();
         List<Type> bodyTypes = new ArrayList<>();
         Parameter[] params = method.getParameters();
         for (int i = 0; i < params.length; i++) {
+            if (params[i].getType() == ResultCallback.class) {
+                continue;
+            }
             Header header = params[i].getAnnotation(Header.class);
             if (header != null) {
                 context.put(Invocation.header(header.name()), String.valueOf(args[i]));
@@ -120,7 +163,7 @@ public class Requestor {
         return merged;
     }
 
-    private static byte[] await(CompletableFuture<byte[]> future) {
+    private static <T> T await(CompletableFuture<T> future) {
         try {
             return future.join();
         } catch (RuntimeException e) {

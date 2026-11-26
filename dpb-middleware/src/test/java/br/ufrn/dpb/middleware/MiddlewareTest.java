@@ -9,8 +9,10 @@ import br.ufrn.dpb.middleware.annotation.PerRequest;
 import br.ufrn.dpb.middleware.annotation.Pooled;
 import br.ufrn.dpb.middleware.annotation.RemoteObject;
 import br.ufrn.dpb.middleware.annotation.Static;
+import br.ufrn.dpb.middleware.annotation.SyncWithServer;
 import br.ufrn.dpb.middleware.broker.Broker;
 import br.ufrn.dpb.middleware.client.PollObject;
+import br.ufrn.dpb.middleware.client.ResultCallback;
 import br.ufrn.dpb.middleware.marshaller.BinaryCodec;
 import br.ufrn.dpb.middleware.marshaller.Marshaller;
 import br.ufrn.dpb.middleware.protocol.Invocation;
@@ -56,6 +58,34 @@ class MiddlewareTest {
 
         @MethodMapping(path = "scale")
         long scale(@Header(name = "X-Factor") long factor, @Param(name = "a") int a);
+
+        @MethodMapping(path = "soma")
+        PollObject<Integer> somaLater(@Param(name = "a") int a, @Param(name = "b") int b);
+
+        @MethodMapping(path = "soma")
+        void somaCallback(@Param(name = "a") int a, @Param(name = "b") int b, ResultCallback<Integer> callback);
+
+        @MethodMapping(path = "fail")
+        void failCallback(ResultCallback<Void> callback);
+
+        @SyncWithServer
+        @MethodMapping(path = "soma")
+        void somaAck(@Param(name = "a") int a, @Param(name = "b") int b);
+
+        @SyncWithServer
+        @MethodMapping(path = "soma")
+        int somaAckWithResult(@Param(name = "a") int a, @Param(name = "b") int b);
+    }
+
+    @RemoteObject(id = "ghost")
+    public interface GhostClient {
+        @SyncWithServer
+        @MethodMapping(path = "x")
+        void ack();
+
+        @OneWay
+        @MethodMapping(path = "x")
+        void lost();
     }
 
     @RemoteObject(id = "cart")
@@ -218,6 +248,33 @@ class MiddlewareTest {
 
         requestor.syncWithServer(json("calc", "soma", Map.of(), "{\"a\":1,\"b\":1}"));
         requestor.fireAndForget(json("calc", "fail", Map.of(), "{}"));
+    }
+
+    @Test
+    void proxyModesComeFromTheSignature() throws Exception {
+        broker = new Broker(dir);
+        broker.register(Calc.class, Calc::new);
+        CalcClient calc = broker.requestor().proxy(CalcClient.class);
+
+        PollObject<Integer> poll = calc.somaLater(2, 3);
+        assertEquals(5, poll.getResult());
+        assertTrue(poll.isResultAvailable());
+
+        CompletableFuture<Integer> result = new CompletableFuture<>();
+        calc.somaCallback(4, 4, (r, e) -> result.complete(r));
+        assertEquals(8, result.get(2, TimeUnit.SECONDS));
+
+        CompletableFuture<RemotingException.Kind> error = new CompletableFuture<>();
+        calc.failCallback((r, e) -> error.complete(e.kind()));
+        assertEquals(RemotingException.Kind.APPLICATION, error.get(2, TimeUnit.SECONDS));
+
+        calc.somaAck(1, 1);
+        assertThrows(IllegalStateException.class, () -> calc.somaAckWithResult(1, 1));
+
+        GhostClient ghost = broker.requestor().proxy(GhostClient.class);
+        assertEquals(RemotingException.Kind.UNAVAILABLE, assertThrows(RemotingException.class, ghost::ack).kind(),
+            "Sync with Server avisa se a entrega falhou");
+        ghost.lost();
     }
 
     @Test
