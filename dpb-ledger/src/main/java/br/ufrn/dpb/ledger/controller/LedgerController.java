@@ -20,13 +20,15 @@ public class LedgerController {
     }
 
     @MethodMapping(method = MethodMapping.HttpMethod.POST, path = "credit")
-    public long credit(@Param(name = "mid") String mid, @Param(name = "amount") long amount) {
-        return ledgerService.credit(mid, amount);
+    public long credit(@Param(name = "mid") String mid, @Param(name = "amount") long amount,
+                       @Param(name = "fingerprint") String fingerprint) {
+        return ledgerService.credit(mid, amount, fingerprint);
     }
 
     @MethodMapping(method = MethodMapping.HttpMethod.POST, path = "refund")
-    public long refund(@Param(name = "mid") String mid, @Param(name = "amount") long amount) {
-        return ledgerService.refund(mid, amount);
+    public long refund(@Param(name = "mid") String mid, @Param(name = "amount") long amount,
+                       @Param(name = "fingerprint") String fingerprint) {
+        return ledgerService.refund(mid, amount, fingerprint);
     }
 
     @MethodMapping(method = MethodMapping.HttpMethod.GET, path = "statement")

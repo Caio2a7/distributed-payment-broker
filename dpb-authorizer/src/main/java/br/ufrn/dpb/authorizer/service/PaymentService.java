@@ -61,12 +61,16 @@ public class PaymentService {
 
         try {
             if (operation == Transaction.Operation.PAYMENT) {
-                ledger.credit(mid, liquidAmount);
+                ledger.credit(mid, liquidAmount, fingerprint);
             } else {
-                ledger.refund(mid, liquidAmount);
+                ledger.refund(mid, liquidAmount, fingerprint);
             }
             transaction.setStatus(Transaction.Status.COMPLETED);
         } catch (RemotingException e) {
+            if (e.kind() == RemotingException.Kind.APPLICATION && e.getMessage().endsWith("already processed")) {
+                // outro authorizer ja processou essa transacao: responde igual ao duplicado local
+                throw e;
+            }
             transaction.setStatus(e.kind() == RemotingException.Kind.APPLICATION
                 ? Transaction.Status.REJECTED : Transaction.Status.FAILED);
             LOGGER.warning(() -> "Ledger " + e.kind() + " for " + fingerprint + ": " + e.getMessage());
