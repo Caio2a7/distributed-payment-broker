@@ -40,7 +40,9 @@ public class RiskService {
         this.chatClient = builder
             .defaultSystem(system)
             .defaultAdvisors(
-                QuestionAnswerAdvisor.builder(vectorStore).searchRequest(SearchRequest.builder().topK(1).build())
+                // o risco sempre precisa da formula antifraude, sem o filtro a busca traria estornos ou taxas
+                QuestionAnswerAdvisor.builder(vectorStore)
+                    .searchRequest(SearchRequest.builder().topK(1).filterExpression("source == 'antifraude.md'").build())
                     .promptTemplate(new PromptTemplate(ragContext)).build(),
                 new SimpleLoggerAdvisor())
             .build();
@@ -73,7 +75,8 @@ public class RiskService {
             return new RiskAssessment("REVIEW", 50, "resposta da IA fora do formato", "llm");
         }
         int score = Math.clamp(d.score(), 0, 100);
-        return new RiskAssessment(d.decision().toUpperCase(), score, d.reason(), "llm");
+        // a decisao sai do score pelas faixas da politica, o modelo as vezes erra a faixa
+        return new RiskAssessment(decision(score), score, d.reason(), "llm");
     }
 
     static RiskAssessment rules(RiskInput in) {
@@ -84,8 +87,11 @@ public class RiskService {
         if ("REFUND".equals(in.operation())) {
             score += 20;
         }
-        String decision = score >= 70 ? "DENY" : score >= 40 ? "REVIEW" : "APPROVE";
-        return new RiskAssessment(decision, score, "regra: valor abaixo do limite da IA", "rules");
+        return new RiskAssessment(decision(score), score, "regra: valor abaixo do limite da IA", "rules");
+    }
+
+    static String decision(int score) {
+        return score >= 70 ? "DENY" : score >= 40 ? "REVIEW" : "APPROVE";
     }
 
     record LlmDecision(String decision, int score, String reason) {
