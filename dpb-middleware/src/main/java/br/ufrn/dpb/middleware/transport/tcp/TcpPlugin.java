@@ -1,7 +1,6 @@
 package br.ufrn.dpb.middleware.transport.tcp;
 
 import br.ufrn.dpb.middleware.broker.Broker;
-import br.ufrn.dpb.middleware.channel.SingleSocketChannel;
 import br.ufrn.dpb.middleware.transport.ServerRequestHandler;
 
 import java.io.IOException;
@@ -25,7 +24,7 @@ public class TcpPlugin implements ServerRequestHandler {
             while (!server.isClosed()) {
                 try {
                     Socket socket = server.accept();
-                    new Connection(new SingleSocketChannel(socket), broker).start();
+                    new Connection(socket, broker).start();
                 } catch (IOException e) {
                     if (!server.isClosed()) {
                         LOGGER.warning(() -> "TCP accept failed: " + e.getMessage());

@@ -1,6 +1,5 @@
 package br.ufrn.dpb.middleware.broker;
 
-import br.ufrn.dpb.middleware.channel.SingleSocketChannel;
 import br.ufrn.dpb.middleware.client.Requestor;
 import br.ufrn.dpb.middleware.interceptor.InvocationInterceptor;
 import br.ufrn.dpb.middleware.invoker.Invoker;
@@ -13,6 +12,7 @@ import br.ufrn.dpb.middleware.transport.tcp.Connection;
 
 import java.io.Closeable;
 import java.io.IOException;
+import java.net.Socket;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
@@ -202,7 +202,7 @@ public class Broker implements Closeable {
         while (running) {
             Connection connection = null;
             try {
-                connection = new Connection(new SingleSocketChannel(host, port), this).start();
+                connection = new Connection(new Socket(host, port), this).start();
                 Message ack = connection.request(Message.Type.REGISTER,
                     Marshaller.encodeRegistration(LEASE_MS, invoker.objectIds())).get();
                 if (ack.getType() != Message.Type.REGISTER_ACK) {

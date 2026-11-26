@@ -38,4 +38,4 @@ Os campos 8 a 10 seguem a ordem dos parâmetros de `FeeController.quote`.
 | `feeAmount` | `0000000000000190` | 400 |
 | `liquidAmount` | `0000000000002580` | 9600 |
 
-O campo 0 é o framing do `SingleSocketChannel`: um `i32` com o tamanho da mensagem, que vem antes de cada mensagem nos dois sentidos.
+O campo 0 é o framing do `Connection` (Single-Socket Channel): um `i32` com o tamanho da mensagem, que vem antes de cada mensagem nos dois sentidos.

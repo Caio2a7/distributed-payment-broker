@@ -1,37 +1,50 @@
 package br.ufrn.dpb.middleware.transport.tcp;
 
 import br.ufrn.dpb.middleware.broker.Broker;
-import br.ufrn.dpb.middleware.channel.SingleSocketChannel;
 import br.ufrn.dpb.middleware.marshaller.Marshaller;
 import br.ufrn.dpb.middleware.protocol.Invocation;
 import br.ufrn.dpb.middleware.protocol.Message;
 import br.ufrn.dpb.middleware.protocol.RemotingException;
 
 import java.io.Closeable;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
+import java.net.Socket;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.logging.Logger;
 
+// Single-Socket Channel: uma conexao TCP por no, cada mensagem precedida de um i32 com o tamanho
 public class Connection implements Closeable {
     private static final Logger LOGGER = Logger.getLogger(Connection.class.getName());
     public static final long TIMEOUT_MS = 5_000;
+    private static final int MAX_FRAME = 65536;
 
-    private final SingleSocketChannel channel;
+    private final Socket socket;
+    private final DataInputStream in;
+    private final DataOutputStream out;
+    // ReentrantLock em vez de synchronized: nao prende (pin) a virtual thread ao carrier
+    private final ReentrantLock writeLock = new ReentrantLock();
     private final Broker broker;
     private final String address;
     private final Map<Integer, CompletableFuture<Message>> pending = new ConcurrentHashMap<>();
     private final AtomicInteger ids = new AtomicInteger();
     private final AtomicBoolean closed = new AtomicBoolean();
 
-    public Connection(SingleSocketChannel channel, Broker broker) {
-        this.channel = channel;
+    public Connection(Socket socket, Broker broker) throws IOException {
+        socket.setKeepAlive(true);
+        socket.setTcpNoDelay(true);
+        this.socket = socket;
+        this.in = new DataInputStream(socket.getInputStream());
+        this.out = new DataOutputStream(socket.getOutputStream());
         this.broker = broker;
-        this.address = channel.remoteAddress();
+        this.address = socket.getInetAddress().getHostAddress() + ":" + socket.getPort();
     }
 
     public Connection start() {
@@ -74,13 +87,30 @@ public class Connection implements Closeable {
     }
 
     public boolean send(Message message) {
+        byte[] bytes = Marshaller.marshall(message);
+        writeLock.lock();
         try {
-            channel.writeMessage(message);
+            out.writeInt(bytes.length);
+            out.write(bytes);
+            out.flush();
             return true;
         } catch (IOException e) {
             close();
             return false;
+        } finally {
+            writeLock.unlock();
         }
+    }
+
+    // so a thread do readLoop le, por isso a leitura nao precisa de lock
+    private Message read() throws IOException {
+        int length = in.readInt();
+        if (length <= 0 || length > MAX_FRAME) {
+            throw new IOException("Invalid frame length: " + length);
+        }
+        byte[] data = new byte[length];
+        in.readFully(data);
+        return Marshaller.unmarshall(data, length);
     }
 
     private void readLoop() {
@@ -88,7 +118,7 @@ public class Connection implements Closeable {
             while (isOpen()) {
                 Message message;
                 try {
-                    message = channel.readMessage();
+                    message = read();
                 } catch (RemotingException e) {
                     send(new Message(Message.Type.ERROR, 0, Marshaller.encodeError(e)));
                     continue;
@@ -116,7 +146,7 @@ public class Connection implements Closeable {
             return;
         }
         try {
-            channel.close();
+            socket.close();
         } catch (IOException e) {
             LOGGER.fine(() -> "Error closing " + address + ": " + e.getMessage());
         }
