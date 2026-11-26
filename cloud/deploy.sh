@@ -15,7 +15,6 @@ terraform -chdir="$CLOUD_DIR" apply -auto-approve -input=false -var "admin_cidr=
 echo "[3/5] Coletando IPs"
 KEY="$CLOUD_DIR/dpb-key.pem"
 chmod 400 "$KEY"
-BROKER_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw broker_public_ip)
 LEDGER_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw ledger_public_ip)
 AUTH_IPS=($(terraform -chdir="$CLOUD_DIR" output -json authorizer_public_ips | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+'))
 INFRA_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw infra_public_ip)
@@ -32,7 +31,6 @@ wait_ssh() {
 }
 
 echo "[4/5] Aguardando SSH"
-wait_ssh "$BROKER_PUB"
 wait_ssh "$LEDGER_PUB"
 for ip in "${AUTH_IPS[@]}"; do wait_ssh "$ip"; done
 wait_ssh "$INFRA_PUB"
@@ -121,11 +119,9 @@ deploy_jar "$INFRA_PUB" "$ROOT_DIR/dpb-eureka-server/target/dpb-eureka-server-1.
 deploy_jar "$INFRA_PUB" "$ROOT_DIR/dpb-config-server/target/dpb-config-server-1.0.0.jar" "" "dpb-config-server"
 "${SSH[@]}" ec2-user@"$INFRA_PUB" "until curl -sf localhost:8888/actuator/health >/dev/null; do sleep 2; done"
 
-echo "[legado] broker, ledger e authorizers (config do Config Server, segredo do Vault)"
-for ip in "$BROKER_PUB" "$LEDGER_PUB" "${AUTH_IPS[@]}"; do put_env "$ip" "DPB_PROFILE=aws
+echo "[legado] ledger (hospeda o Lookup) e authorizers (config do Config Server, segredo do Vault)"
+for ip in "$LEDGER_PUB" "${AUTH_IPS[@]}"; do put_env "$ip" "DPB_PROFILE=aws
 "; done
-deploy_jar "$BROKER_PUB" "$ROOT_DIR/dpb-broker/target/dpb-broker-1.0.0.jar" "" "dpb-broker"
-sleep 2
 deploy_jar "$LEDGER_PUB" "$ROOT_DIR/dpb-ledger/target/dpb-ledger-1.0.0.jar" "" "dpb-ledger"
 sleep 2
 for ip in "${AUTH_IPS[@]}"; do
@@ -156,5 +152,5 @@ deploy_jar "$APPS_PUB" "$ROOT_DIR/dpb-orchestrator/target/dpb-orchestrator-1.0.0
 deploy_jar "$APPS_PUB" "$ROOT_DIR/dpb-ai/target/dpb-ai-1.0.0.jar" "--spring.profiles.active=aws,chaos-monkey --server.port=8300" "dpb-ai1" 512m
 deploy_jar "$APPS_PUB" "$ROOT_DIR/dpb-ai/target/dpb-ai-1.0.0.jar" "--spring.profiles.active=aws,chaos-monkey --server.port=8301" "dpb-ai2" 512m
 
-echo "Broker legado: $BROKER_PUB | API Gateway: http://$GATEWAY_PUB:8000 | Eureka: http://$INFRA_PUB:8761"
+echo "Ledger (Lookup): $LEDGER_PUB | API Gateway: http://$GATEWAY_PUB:8000 | Eureka: http://$INFRA_PUB:8761"
 echo "Grafana: http://$INFRA_PUB:3000 | Zipkin: http://$INFRA_PUB:9411 | Validacao (Lambda): $VALIDATION_URL"

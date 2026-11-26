@@ -5,7 +5,7 @@ source 00-config.sh
 aws lambda delete-function-concurrency --function-name dpb-validation
 echo "lambda dpb-validation liberada"
 authorizers 'sudo systemctl start dpb-authorizer'
-legado 'until [ "$(curl -s localhost:8080/_lookup/payments | grep -o host | wc -l)" -ge 2 ]; do sleep 1; done'
+legado 'until [ "$(curl -s localhost:8082/_lookup/payments | grep -o host | wc -l)" -ge 2 ]; do sleep 1; done'
 echo "legado no ar (os dois dpb-authorizer de volta no Lookup)"
 apps 'for p in 8300 8301; do
   curl -sf -o /dev/null -X POST localhost:$p/actuator/chaosmonkey/disable

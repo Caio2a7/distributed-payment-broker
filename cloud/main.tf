@@ -147,53 +147,6 @@ resource "aws_network_acl" "dpb_nacl" {
 # ============================================================
 # 3. SECURITY GROUPS (Camada nativa gratuita da AWS)
 # ============================================================
-resource "aws_security_group" "broker_sg" {
-  name        = "dpb-broker-sg"
-  description = "Security Group publico para o DPB Broker"
-  vpc_id      = aws_vpc.dpb_vpc.id
-
-  ingress {
-    description = "SSH"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = [var.admin_cidr]
-  }
-
-
-  ingress {
-    description = "Canal TCP dos nos, so de dentro da VPC"
-    from_port   = 9090
-    to_port     = 9090
-    protocol    = "tcp"
-    cidr_blocks = ["10.0.0.0/16"]
-  }
-
-  ingress {
-    description = "HTTP do orchestrator e do MCP server, so de dentro da VPC (a entrada publica e o API Gateway)"
-    from_port   = 8080
-    to_port     = 8080
-    protocol    = "tcp"
-    cidr_blocks = ["10.0.0.0/16"]
-  }
-
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = {
-    Name = "dpb-broker-sg"
-  }
-
-  lifecycle {
-    create_before_destroy = true
-  }
-}
-
 resource "aws_security_group" "internal_sg" {
   name        = "dpb-internal-sg"
   description = "Security Group para Authorizer e Ledger (sem portas de aplicacao abertas para a internet)"
@@ -425,40 +378,12 @@ locals {
 # ============================================================
 # 6. INSTANCIAS EC2 (t3.micro)
 # ============================================================
-resource "aws_instance" "broker" {
-  ami                    = data.aws_ami.al2023.id
-  instance_type          = "t3.micro"
-  subnet_id              = aws_subnet.dpb_subnet.id
-  private_ip             = "10.0.1.10"
-  vpc_security_group_ids = [aws_security_group.broker_sg.id]
-  key_name               = aws_key_pair.dpb_key_pair.key_name
-  metadata_options {
-    http_tokens = "required"
-  }
-  user_data = local.user_data_script
-
-  tags = {
-    Name = "dpb-broker"
-    Role = "broker"
-  }
-}
-
-resource "aws_eip" "broker_eip" {
-  instance = aws_instance.broker.id
-  domain   = "vpc"
-
-  tags = {
-    Name = "dpb-broker-eip"
-  }
-}
-
-
-
-
+# o ledger hospeda o Lookup, por isso tem IP fixo
 resource "aws_instance" "ledger" {
   ami                    = data.aws_ami.al2023.id
   instance_type          = "t3.micro"
   subnet_id              = aws_subnet.dpb_subnet.id
+  private_ip             = "10.0.1.10"
   vpc_security_group_ids = [aws_security_group.internal_sg.id]
   key_name               = aws_key_pair.dpb_key_pair.key_name
   metadata_options {
@@ -645,15 +570,6 @@ resource "aws_lambda_permission" "validation_invoke" {
 # ============================================================
 # 7. OUTPUTS
 # ============================================================
-output "broker_public_ip" {
-  description = "IP Publico Fixo (Elastic IP) do Broker legado"
-  value       = aws_eip.broker_eip.public_ip
-}
-
-output "broker_private_ip" {
-  value = aws_instance.broker.private_ip
-}
-
 output "ledger_public_ip" {
   value = aws_instance.ledger.public_ip
 }
@@ -698,7 +614,6 @@ output "ssh_commands" {
   description = "Comandos diretos para acesso SSH a cada instancia"
   value = merge(
     {
-      broker      = "ssh -i dpb-key.pem ec2-user@${aws_eip.broker_eip.public_ip}"
       ledger      = "ssh -i dpb-key.pem ec2-user@${aws_instance.ledger.public_ip}"
       infra       = "ssh -i dpb-key.pem ec2-user@${aws_instance.infra.public_ip}"
       apps        = "ssh -i dpb-key.pem ec2-user@${aws_instance.apps.public_ip}"
