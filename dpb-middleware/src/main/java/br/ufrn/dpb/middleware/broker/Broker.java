@@ -12,11 +12,15 @@ import br.ufrn.dpb.middleware.transport.tcp.Connection;
 
 import java.io.Closeable;
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
@@ -31,6 +35,7 @@ import java.util.logging.Logger;
 public class Broker implements Closeable {
     private static final Logger LOGGER = Logger.getLogger(Broker.class.getName());
     private static final int LEASE_MS = 9_000;
+    private static final int CONNECT_TIMEOUT_MS = 2_000;
     private static final byte[] EMPTY = new byte[0];
 
     public enum Mode { TWOWAY, ONEWAY, SYNC }
@@ -46,7 +51,11 @@ public class Broker implements Closeable {
         t.setDaemon(true);
         return t;
     });
-    private volatile Connection upstream;
+    // conexao com o Lookup, so para REGISTER e HEARTBEAT
+    private volatile Connection registry;
+    private volatile LookupClient lookupClient;
+    // uma conexao direta por no chamado, multiplexada entre todas as chamadas
+    private final Map<String, Connection> peers = new ConcurrentHashMap<>();
     private volatile boolean running = true;
 
     public Broker() {
@@ -82,6 +91,10 @@ public class Broker implements Closeable {
         return requestor;
     }
 
+    public void useLookup(LookupClient client) {
+        this.lookupClient = client;
+    }
+
     public Lookup lookup() {
         return lookup;
     }
@@ -105,23 +118,43 @@ public class Broker implements Closeable {
         }
     }
 
+    // Direct Broker: objeto local executa aqui, o resto vai direto ao no que o Lookup indicar
     private CompletableFuture<byte[]> route(Invocation inv, Mode mode) {
         if (invoker.hosts(inv.objectId())) {
             return local(inv, mode);
         }
-        Connection target = lookup.resolve(inv.objectId());
-        if (target == null) {
-            target = upstream;
-        }
-        if (target == null) {
+        LookupClient client = lookupClient;
+        if (client == null) {
             return CompletableFuture.failedFuture(new RemotingException(RemotingException.Kind.UNAVAILABLE,
                 "No node hosts object '" + inv.objectId() + "'"));
         }
         try {
-            return target.call(inv, mode);
+            return peer(client.resolve(inv.objectId())).call(inv, mode).whenComplete((r, e) -> {
+                if (e != null && RemotingException.of(e).kind() == RemotingException.Kind.UNAVAILABLE) {
+                    client.evict(inv.objectId());
+                }
+            });
         } catch (RuntimeException e) {
+            client.evict(inv.objectId());
             return CompletableFuture.failedFuture(e);
         }
+    }
+
+    private Connection peer(ObjectReference ref) {
+        int port = ref.port("tcp");
+        return peers.compute(ref.host() + ":" + port, (address, current) -> {
+            if (current != null && current.isOpen()) {
+                return current;
+            }
+            try {
+                Socket socket = new Socket();
+                socket.connect(new InetSocketAddress(ref.host(), port), CONNECT_TIMEOUT_MS);
+                LOGGER.info(() -> "Direct connection to " + address);
+                return new Connection(socket, this).start();
+            } catch (IOException e) {
+                throw new RemotingException(RemotingException.Kind.UNAVAILABLE, "Node " + address + " unreachable: " + e.getMessage());
+            }
+        });
     }
 
     private CompletableFuture<byte[]> local(Invocation inv, Mode mode) {
@@ -174,9 +207,9 @@ public class Broker implements Closeable {
                 CompletableFuture<byte[]> result;
                 try {
                     Invocation inv = Marshaller.decodeInvocation(message.getPayload());
-                    // um no so atende o que hospeda: evita devolver ao broker central o que veio dele
-                    if (from != null && from == upstream && !invoker.hosts(inv.objectId())) {
-                        throw new RemotingException(RemotingException.Kind.NOT_FOUND, "Unknown object '" + inv.objectId() + "'");
+                    // Direct Broker: o no so atende o que hospeda, nunca repassa
+                    if (!invoker.hosts(inv.objectId())) {
+                        throw new RemotingException(RemotingException.Kind.NOT_FOUND, "Object '" + inv.objectId() + "' is not hosted here");
                     }
                     result = dispatch(inv, mode);
                 } catch (RemotingException e) {
@@ -193,23 +226,30 @@ public class Broker implements Closeable {
         }
     }
 
-    public void connect(String host, int port) {
-        Thread thread = new Thread(() -> connectLoop(host, port), "dpb-upstream");
+    // Self-Registration: o no avisa o Lookup que objetos hospeda e em que portas, e renova o lease
+    public void registerAt(String host, int port) {
+        Thread thread = new Thread(() -> registerLoop(host, port), "dpb-registry");
         thread.start();
     }
 
-    private void connectLoop(String host, int port) {
+    private Map<String, Integer> ports() {
+        Map<String, Integer> ports = new TreeMap<>();
+        plugins.forEach(p -> ports.put(p.protocol(), p.port()));
+        return ports;
+    }
+
+    private void registerLoop(String host, int port) {
         while (running) {
             Connection connection = null;
             try {
                 connection = new Connection(new Socket(host, port), this).start();
                 Message ack = connection.request(Message.Type.REGISTER,
-                    Marshaller.encodeRegistration(LEASE_MS, invoker.objectIds())).get();
+                    Marshaller.encodeRegistration(LEASE_MS, ports(), invoker.objectIds())).get();
                 if (ack.getType() != Message.Type.REGISTER_ACK) {
                     throw Marshaller.decodeError(ack.getPayload());
                 }
-                upstream = connection;
-                LOGGER.info(() -> "Registered " + invoker.objectIds() + " at " + host + ":" + port + " (lease " + LEASE_MS + " ms)");
+                registry = connection;
+                LOGGER.info(() -> "Registered " + invoker.objectIds() + " " + ports() + " at Lookup " + host + ":" + port + " (lease " + LEASE_MS + " ms)");
                 while (connection.isOpen()) {
                     Thread.sleep(LEASE_MS / 3);
                     connection.request(Message.Type.HEARTBEAT, EMPTY).get();
@@ -218,9 +258,9 @@ public class Broker implements Closeable {
                 Thread.currentThread().interrupt();
                 return;
             } catch (Exception e) {
-                LOGGER.warning(() -> "Broker " + host + ":" + port + " unreachable (" + RemotingException.of(e).getMessage() + "), retrying in 2s");
+                LOGGER.warning(() -> "Lookup " + host + ":" + port + " unreachable (" + RemotingException.of(e).getMessage() + "), retrying in 2s");
             } finally {
-                upstream = null;
+                registry = null;
                 if (connection != null) {
                     connection.close();
                 }
@@ -242,10 +282,11 @@ public class Broker implements Closeable {
     public void close() {
         running = false;
         plugins.forEach(ServerRequestHandler::stop);
-        Connection current = upstream;
+        Connection current = registry;
         if (current != null) {
             current.close();
         }
+        peers.values().forEach(Connection::close);
         scheduler.shutdownNow();
         workers.shutdown();
     }

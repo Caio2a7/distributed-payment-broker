@@ -1,6 +1,7 @@
 package br.ufrn.dpb.middleware;
 
 import br.ufrn.dpb.middleware.broker.Broker;
+import br.ufrn.dpb.middleware.broker.LookupClient;
 import br.ufrn.dpb.middleware.client.Requestor;
 import br.ufrn.dpb.middleware.config.RemoteConfig;
 import br.ufrn.dpb.middleware.interceptor.InvocationInterceptor;
@@ -55,13 +56,15 @@ public final class DpbApplication {
         return broker.requestor();
     }
 
-    // no com objetos remotos se registra no broker central, endereco vindo do Config Server
+    // no com objetos remotos se registra no Lookup e pergunta a ele onde estao os outros, endereco vindo do Config Server
     public Broker run() throws IOException {
         for (ServerRequestHandler plugin : plugins) {
             broker.addPlugin(plugin);
         }
         if (!broker.objectIds().isEmpty()) {
-            broker.connect(config.get("dpb.broker-host"), config.getInt("dpb.broker-port"));
+            String host = config.get("dpb.lookup-host");
+            broker.useLookup(new LookupClient("http://" + host + ":" + config.getInt("dpb.lookup-http-port")));
+            broker.registerAt(host, config.getInt("dpb.lookup-tcp-port"));
         }
         Runtime.getRuntime().addShutdownHook(new Thread(broker::close));
         Logger.getLogger(DpbApplication.class.getName()).info(() ->

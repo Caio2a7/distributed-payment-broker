@@ -8,4 +8,9 @@ public interface ServerRequestHandler {
     void start(Broker broker) throws IOException;
 
     void stop();
+
+    // o no anuncia no Lookup em que protocolo e porta recebe chamadas
+    String protocol();
+
+    int port();
 }

@@ -16,12 +16,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
 public final class Marshaller {
-    public record Registration(int leaseMs, List<String> objectIds) {}
+    public record Registration(int leaseMs, Map<String, Integer> ports, List<String> objectIds) {}
 
     private Marshaller() {}
 
@@ -98,9 +99,14 @@ public final class Marshaller {
         return new RemotingException(kinds[payload[0]], new String(payload, 1, payload.length - 1, StandardCharsets.UTF_8));
     }
 
-    public static byte[] encodeRegistration(int leaseMs, Collection<String> objectIds) {
+    public static byte[] encodeRegistration(int leaseMs, Map<String, Integer> ports, Collection<String> objectIds) {
         return write(out -> {
             out.writeInt(leaseMs);
+            out.writeByte(ports.size());
+            for (Map.Entry<String, Integer> port : ports.entrySet()) {
+                BinaryCodec.writeString(out, port.getKey());
+                out.writeShort(port.getValue());
+            }
             out.writeByte(objectIds.size());
             for (String id : objectIds) {
                 BinaryCodec.writeString(out, id);
@@ -114,12 +120,22 @@ public final class Marshaller {
             if (leaseMs < 1_000 || leaseMs > 600_000) {
                 throw bad("Lease must be between 1s and 10min");
             }
+            int protocols = in.readUnsignedByte();
+            Map<String, Integer> ports = new LinkedHashMap<>();
+            for (int i = 0; i < protocols; i++) {
+                String protocol = BinaryCodec.readString(in);
+                int port = in.readUnsignedShort();
+                if (port == 0) {
+                    throw bad("Invalid port for " + protocol);
+                }
+                ports.put(protocol, port);
+            }
             int count = in.readUnsignedByte();
             List<String> ids = new ArrayList<>(count);
             for (int i = 0; i < count; i++) {
                 ids.add(BinaryCodec.readString(in));
             }
-            return new Registration(leaseMs, ids);
+            return new Registration(leaseMs, ports, ids);
         });
     }
 

@@ -69,6 +69,10 @@ public final class JsonCodec {
         return result;
     }
 
+    public static <T> T decode(String json, Type type) {
+        return GSON.fromJson(json, type);
+    }
+
     public static byte[] encode(Object value) {
         return GSON.toJson(value).getBytes(StandardCharsets.UTF_8);
     }

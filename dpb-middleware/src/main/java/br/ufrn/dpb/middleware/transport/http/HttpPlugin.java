@@ -57,7 +57,7 @@ public class HttpPlugin implements ServerRequestHandler {
             String objectId = parts.length > 1 ? parts[1] : "";
             String operation = parts.length > 2 ? parts[2] : "";
             if (objectId.equals("_lookup")) {
-                send(ex, 200, JsonCodec.encode(broker.lookup().references()));
+                send(ex, 200, JsonCodec.encode(operation.isEmpty() ? broker.lookup().references() : broker.lookup().resolve(operation)));
                 return;
             }
             if (objectId.equals("_poll")) {
@@ -66,6 +66,11 @@ public class HttpPlugin implements ServerRequestHandler {
             }
             if (objectId.isEmpty()) {
                 throw new RemotingException(RemotingException.Kind.NOT_FOUND, "Use /{objectId}/{operation}");
+            }
+            // Direct Broker: o no so atende o que hospeda, o endereco dos outros vem do Lookup
+            if (!broker.objectIds().contains(objectId)) {
+                throw new RemotingException(RemotingException.Kind.NOT_FOUND,
+                    "Object '" + objectId + "' is not hosted here, find it at /_lookup/" + objectId);
             }
             byte[] body = ex.getRequestBody().readNBytes(MAX_BODY + 1);
             if (body.length > MAX_BODY) {
@@ -168,6 +173,16 @@ public class HttpPlugin implements ServerRequestHandler {
         } catch (IOException e) {
             LOGGER.fine(() -> "HTTP client went away: " + e.getMessage());
         }
+    }
+
+    @Override
+    public String protocol() {
+        return "http";
+    }
+
+    @Override
+    public int port() {
+        return port;
     }
 
     @Override

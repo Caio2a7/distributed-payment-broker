@@ -56,6 +56,10 @@ public class Connection implements Closeable {
         return address;
     }
 
+    public String host() {
+        return socket.getInetAddress().getHostAddress();
+    }
+
     public boolean isOpen() {
         return !closed.get();
     }

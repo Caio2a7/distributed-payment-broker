@@ -11,6 +11,8 @@ import br.ufrn.dpb.middleware.annotation.RemoteObject;
 import br.ufrn.dpb.middleware.annotation.Static;
 import br.ufrn.dpb.middleware.annotation.SyncWithServer;
 import br.ufrn.dpb.middleware.broker.Broker;
+import br.ufrn.dpb.middleware.broker.LookupClient;
+import br.ufrn.dpb.middleware.broker.ObjectReference;
 import br.ufrn.dpb.middleware.client.PollObject;
 import br.ufrn.dpb.middleware.client.ResultCallback;
 import br.ufrn.dpb.middleware.marshaller.BinaryCodec;
@@ -18,6 +20,7 @@ import br.ufrn.dpb.middleware.marshaller.Marshaller;
 import br.ufrn.dpb.middleware.protocol.Invocation;
 import br.ufrn.dpb.middleware.protocol.RemotingException;
 import br.ufrn.dpb.middleware.transport.http.HttpPlugin;
+import br.ufrn.dpb.middleware.transport.tcp.TcpPlugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -329,6 +332,50 @@ class MiddlewareTest {
 
         CalcClient calc = requestor.proxy(CalcClient.class);
         assertEquals(12L, calc.scale(4L, 3), "proxy manda o @Header no contexto e so o @Param no corpo binario");
+    }
+
+    private static int freePort() throws Exception {
+        try (ServerSocket socket = new ServerSocket(0)) {
+            return socket.getLocalPort();
+        }
+    }
+
+    @Test
+    void directBrokerResolvesAtLookupAndCallsTheNode() throws Exception {
+        int lookupTcp = freePort(), lookupHttp = freePort(), nodeTcp = freePort(), nodeHttp = freePort();
+        Broker lookup = new Broker(dir.resolve("lookup"));
+        Broker node = new Broker(dir.resolve("node"));
+        broker = new Broker(dir.resolve("client"));
+        try {
+            lookup.addPlugin(new TcpPlugin(lookupTcp));
+            lookup.addPlugin(new HttpPlugin(lookupHttp));
+            node.register(Calc.class, Calc::new);
+            node.addPlugin(new TcpPlugin(nodeTcp));
+            node.addPlugin(new HttpPlugin(nodeHttp));
+            node.registerAt("localhost", lookupTcp);
+            for (int i = 0; i < 50 && lookup.lookup().resolve("calc").isEmpty(); i++) {
+                Thread.sleep(100);
+            }
+            ObjectReference ref = lookup.lookup().resolve("calc").getFirst();
+            assertEquals(nodeTcp, ref.port("tcp"));
+            assertEquals(nodeHttp, ref.port("http"));
+
+            LookupClient client = new LookupClient("http://localhost:" + lookupHttp);
+            broker.useLookup(client);
+            CalcClient calc = broker.requestor().proxy(CalcClient.class);
+            assertEquals(5, calc.soma(2, 3));
+            assertEquals(URI.create("http://127.0.0.1:" + nodeHttp + "/calc/soma?a=1"), client.direct(URI.create("http://legado/calc/soma?a=1")));
+
+            HttpClient http = HttpClient.newHttpClient();
+            assertEquals(404, http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + lookupHttp + "/calc/soma?a=1&b=2")).build(),
+                HttpResponse.BodyHandlers.ofString()).statusCode(), "o Lookup nao repassa chamadas");
+
+            lookup.close();
+            assertEquals(9, calc.soma(4, 5), "com o endereco em maos, a chamada nao passa pelo Lookup");
+        } finally {
+            lookup.close();
+            node.close();
+        }
     }
 
     @Test

@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 
 public class Lookup {
@@ -29,11 +28,10 @@ public class Lookup {
     }
 
     private final Map<String, List<Lease>> leases = new ConcurrentHashMap<>();
-    private final AtomicInteger next = new AtomicInteger();
 
     public void register(Connection connection, Marshaller.Registration registration) {
         for (String objectId : registration.objectIds()) {
-            ObjectReference ref = new ObjectReference(connection.address(), objectId);
+            ObjectReference ref = new ObjectReference(connection.host(), registration.ports(), objectId);
             leases.computeIfAbsent(objectId, k -> new CopyOnWriteArrayList<>())
                 .add(new Lease(ref, connection, registration.leaseMs()));
             LOGGER.info(() -> "Lookup: bound " + ref + " (lease " + registration.leaseMs() + " ms)");
@@ -57,13 +55,10 @@ public class Lookup {
         }));
     }
 
-    public Connection resolve(String objectId) {
+    // so diz onde o objeto esta: quem chama conecta direto no no
+    public List<ObjectReference> resolve(String objectId) {
         long now = System.currentTimeMillis();
-        List<Lease> live = leases.getOrDefault(objectId, List.of()).stream().filter(l -> l.expiresAt > now).toList();
-        if (live.isEmpty()) {
-            return null;
-        }
-        return live.get(Math.floorMod(next.getAndIncrement(), live.size())).connection;
+        return leases.getOrDefault(objectId, List.of()).stream().filter(l -> l.expiresAt > now).map(l -> l.ref).toList();
     }
 
     public void sweep() {

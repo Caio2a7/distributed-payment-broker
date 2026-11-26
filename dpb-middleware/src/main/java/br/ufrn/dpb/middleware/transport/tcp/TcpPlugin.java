@@ -36,6 +36,16 @@ public class TcpPlugin implements ServerRequestHandler {
     }
 
     @Override
+    public String protocol() {
+        return "tcp";
+    }
+
+    @Override
+    public int port() {
+        return port;
+    }
+
+    @Override
     public void stop() {
         try {
             server.close();
