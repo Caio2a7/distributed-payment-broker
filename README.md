@@ -86,7 +86,7 @@ jmeter -n -t scripts/demo/jmeter/carga.jmx -JDURATION=120 -l out.jtl
 
 Demonstrações na AWS: [scripts/demo/README.md](scripts/demo/README.md) (scripts numerados e coleção do Insomnia).
 
-Knee e Usable Capacity: `scripts/demo/10-knee.sh` (levanta o rate limit do API Gateway durante a medição e o restaura no fim).
+Knee e Usable Capacity: `scripts/demo/knee.sh` (levanta o rate limit do API Gateway durante a medição e o restaura no fim).
 
 AWS: `cloud/deploy.sh` (Terraform mais deploy dos jars; o Config Server lê o GitHub, então commite `dpb-config-repo/` antes).
 
