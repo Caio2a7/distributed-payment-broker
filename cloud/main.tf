@@ -121,23 +121,7 @@ resource "aws_network_acl" "dpb_nacl" {
     to_port    = 9090
   }
 
-  ingress {
-    rule_no    = 130
-    protocol   = "udp"
-    action     = "allow"
-    cidr_block = "0.0.0.0/0"
-    from_port  = 9090
-    to_port    = 9090
-  }
 
-  ingress {
-    rule_no    = 140
-    protocol   = "tcp"
-    action     = "allow"
-    cidr_block = "0.0.0.0/0"
-    from_port  = 50051
-    to_port    = 50051
-  }
 
   ingress {
     rule_no    = 150
@@ -196,16 +180,9 @@ resource "aws_security_group" "broker_sg" {
     cidr_blocks = [var.admin_cidr]
   }
 
-  ingress {
-    description = "JMeter UDP Sampler"
-    from_port   = 9090
-    to_port     = 9090
-    protocol    = "udp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
 
   ingress {
-    description = "JMeter TCP Sampler e Canais Internos TCP"
+    description = "Canais TCP dos nos (Protocol Plug-In TCP)"
     from_port   = 9090
     to_port     = 9090
     protocol    = "tcp"
@@ -220,13 +197,6 @@ resource "aws_security_group" "broker_sg" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  ingress {
-    description = "JMeter gRPC Stream"
-    from_port   = 50051
-    to_port     = 50051
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
 
   egress {
     from_port   = 0
