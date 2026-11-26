@@ -72,21 +72,10 @@ java -jar dpb-ledger/target/dpb-ledger-1.0.0.jar
 java -jar dpb-authorizer/target/dpb-authorizer-1.0.0.jar
 ```
 
-## Testes com JMeter
+## Chamadas locais ao legado
 
-Os planos de teste da unidade 2 ficam em `scripts/unidade2/`:
+Só no ambiente local o broker é chamado direto. Na AWS a única entrada é o API Gateway (`:8000`), e o JMeter fica em `scripts/demo/jmeter/` (ver [scripts/demo/README.md](scripts/demo/README.md)).
 
-- Teste de carga contínua para apresentação e resiliência (6 threads, 6s ramp-up):
-```bash
-jmeter -t scripts/unidade2/dpb-load-test.jmx
-```
-
-- Teste de capacidade (medição de Knee e Usable Capacity):
-```bash
-jmeter -n -t scripts/unidade2/dpb-metrics-test.jmx -Jthreads=20 -Jrampup=5 -Jloops=5 -l resultado.jtl
-```
-
-- Chamadas HTTP diretas (exemplos completos em `middleware.md`):
 ```bash
 curl -X POST localhost:8080/payments/authorize -d '{"mid":"100202604812345","operation":"PAYMENT","cardNumber":"4111111111111111","expMonth":12,"expYear":2028,"amount":10000,"installments":1}'
 curl -H "X-Merchant-Id: 100202604812345" localhost:8080/ledger/balance
