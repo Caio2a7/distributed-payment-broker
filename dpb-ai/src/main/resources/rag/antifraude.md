@@ -3,7 +3,7 @@
 Um pagamento e recusado antes do risco quando:
 - o cartao falha na verificacao de Luhn, esta vencido ou a bandeira nao e aceita (Visa, Mastercard, Elo, Amex, Hipercard);
 - o valor passa do limite por transacao (padrao de R$ 50.000);
-- o mesmo pagamento (mesmo lojista, cartao, valor e parcelas) ja foi processado: pagamento duplicado.
+- o mesmo pagamento (mesma operacao, lojista, cartao, valor e parcelas) ja foi processado: pagamento duplicado.
 
 Analise de risco:
 - Abaixo do limite da IA (padrao de R$ 1.000) a decisao e por regras fixas: mais de 6 parcelas e estornos aumentam o score.

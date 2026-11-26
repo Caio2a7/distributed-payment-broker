@@ -27,11 +27,12 @@ public class PaymentService {
         this.statement = statement;
     }
 
-    public String calculateFingerprint(String mid, String cardNumber, long amount, long installments) {
+    public String calculateFingerprint(String mid, Transaction.Operation operation, String cardNumber, long amount, long installments) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(this.keySpec);
-            byte[] hash = mac.doFinal((mid + ":" + cardNumber + ":" + amount + ":" + installments).getBytes(StandardCharsets.UTF_8));
+            // a operacao entra na chave: estorno de uma venda tem o mesmo cartao e valor, mas nao e duplicata
+            byte[] hash = mac.doFinal((mid + ":" + operation + ":" + cardNumber + ":" + amount + ":" + installments).getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hash);
         } catch (Exception e) {
             throw new RuntimeException("Error to calculate transaction fingerprint: ", e);
@@ -50,7 +51,7 @@ public class PaymentService {
 
     public Transaction processPayment(String mid, Transaction.Operation operation, String cardNumber, int expMonth, int expYear, long grossAmount, long installments) {
         CreditCard creditCard = new CreditCard(cardNumber, expMonth, expYear);
-        String fingerprint = calculateFingerprint(mid, cardNumber, grossAmount, installments);
+        String fingerprint = calculateFingerprint(mid, operation, cardNumber, grossAmount, installments);
         long feeAmount = calculateFee(creditCard.getBrand(), grossAmount, installments);
         long liquidAmount = grossAmount - feeAmount;
 
