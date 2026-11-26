@@ -9,7 +9,6 @@ import br.ufrn.dpb.middleware.transport.ServerRequestHandler;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Executor;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -19,7 +18,6 @@ public final class DpbApplication {
     private final RemoteConfig config;
     private final Broker broker = new Broker();
     private final List<ServerRequestHandler> plugins = new ArrayList<>();
-    private final List<Runnable> shutdownTasks = new ArrayList<>();
 
     private DpbApplication(String name, RemoteConfig config) {
         this.name = name;
@@ -49,16 +47,6 @@ public final class DpbApplication {
         return this;
     }
 
-    public <T> DpbApplication register(Class<T> type, Supplier<? extends T> factory, Executor executor) {
-        broker.register(type, factory, executor);
-        return this;
-    }
-
-    public DpbApplication onShutdown(Runnable task) {
-        shutdownTasks.add(task);
-        return this;
-    }
-
     public RemoteConfig config() {
         return config;
     }
@@ -75,10 +63,7 @@ public final class DpbApplication {
         if (!broker.objectIds().isEmpty()) {
             broker.connect(config.get("dpb.broker-host"), config.getInt("dpb.broker-port"));
         }
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            broker.close();
-            shutdownTasks.forEach(Runnable::run);
-        }));
+        Runtime.getRuntime().addShutdownHook(new Thread(broker::close));
         Logger.getLogger(DpbApplication.class.getName()).info(() ->
             name + " started: objects " + broker.objectIds() + ", " + plugins.size() + " protocol plug-in(s)");
         return broker;

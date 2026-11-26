@@ -3,7 +3,6 @@ package br.ufrn.dpb.ledger;
 import br.ufrn.dpb.ledger.controller.LedgerController;
 import br.ufrn.dpb.ledger.controller.StatementController;
 import br.ufrn.dpb.ledger.model.Merchant;
-import br.ufrn.dpb.ledger.queue.SingularUpdateQueue;
 import br.ufrn.dpb.ledger.repository.InMemoryMerchantRepository;
 import br.ufrn.dpb.ledger.repository.MerchantRepository;
 import br.ufrn.dpb.ledger.service.LedgerService;
@@ -23,12 +22,9 @@ public class Main {
         merchantRepository.save(new Merchant("100202603927547", "Lojas Renner", "92754738000156", 80_000_000L));
 
         LedgerService ledgerService = new LedgerService(merchantRepository);
-        SingularUpdateQueue updateQueue = new SingularUpdateQueue();
-        updateQueue.start();
 
-        app.register(LedgerController.class, () -> new LedgerController(ledgerService), updateQueue)
+        app.register(LedgerController.class, () -> new LedgerController(ledgerService))
             .register(StatementController.class, StatementController::new)
-            .onShutdown(updateQueue::close)
             .run();
     }
 }

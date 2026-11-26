@@ -36,14 +36,14 @@ public class Merchant {
         this.createdAt = Instant.now();
     }
 
-    public void credit(long amount) {
+    public synchronized void credit(long amount) {
         if (amount <= 0) {
             throw new IllegalArgumentException("Credit value cannot be negative");
         }
         record("CREDIT", amount, balance.addAndGet(amount));
     }
 
-    public void refund(long amount) {
+    public synchronized void refund(long amount) {
         if (amount <= 0) {
             throw new IllegalArgumentException("Refund value cannot be negative");
         }
