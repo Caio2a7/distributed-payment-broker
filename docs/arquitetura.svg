@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="570" viewBox="0 0 1200 570">
 <defs>
 <marker id="m-azul" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1F4E99"/></marker>
-<marker id="m-roxo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8250DF"/></marker>
 <marker id="m-verm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#E5484D"/></marker>
 </defs>
 <style>
@@ -114,8 +113,6 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <text x="810" y="403" class="rv">direto</text>
 <image href="icones/resilience4j.png" x="810" y="409" width="18" height="18"/>
 <text x="833" y="423" class="rv">CB + Bulkhead</text>
-<path d="M710,331 L710,420 L540,420 L540,481" fill="none" stroke="#8250DF" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#m-roxo)"/>
-<text x="625" y="413" class="ra" text-anchor="middle" style="fill:#8250DF">Lookup</text>
 <path d="M272,322 L328,322" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
 <text x="300" y="314" class="ra" text-anchor="middle">MCP</text>
 <path d="M474,363 L474,481" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
