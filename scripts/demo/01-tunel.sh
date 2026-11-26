@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# uso: 01-tunel.sh abre o tunel em segundo plano; 01-tunel.sh fechar
+# uso: 01-tunel.sh abre o tunel em segundo plano, 01-tunel.sh fechar derruba
 source "$(dirname "$0")/00-config.sh"
 if [ "${1:-}" = fechar ]; then
   systemctl --user stop dpb-tunel 2>/dev/null

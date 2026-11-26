@@ -88,7 +88,7 @@ resource "aws_route_table_association" "dpb_rta" {
 }
 
 # ============================================================
-# 2. CONTROLE DE ACESSO: VPC Network ACL (NACL - 100% Gratuito)
+# 2. CONTROLE DE ACESSO: VPC Network ACL (NACL, de graca)
 # ============================================================
 resource "aws_network_acl" "dpb_nacl" {
   vpc_id     = aws_vpc.dpb_vpc.id

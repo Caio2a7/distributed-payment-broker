@@ -13,7 +13,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 
-// cliente do Spring Cloud Config Server e do Vault (KV v2) para os nos sem Spring; falha no boot se faltar algo
+// cliente do Config Server e do Vault (KV v2) pros nos sem Spring, se faltar algo nem sobe
 public final class RemoteConfig {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 

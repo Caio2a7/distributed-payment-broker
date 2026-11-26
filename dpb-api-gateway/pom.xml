@@ -41,8 +41,8 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
-        <!-- Observabilidade: metricas para o Prometheus e traces para o Zipkin (Brave; a ponte OTel->Zipkin
-             dos slides foi depreciada no Boot 4.1 e sai no 4.2) -->
+        <!-- metricas pro Prometheus e traces pro Zipkin via Brave, a ponte OTel->Zipkin
+             dos slides foi depreciada no Boot 4.1 e sai no 4.2 -->
         <dependency>
             <groupId>io.micrometer</groupId>
             <artifactId>micrometer-registry-prometheus</artifactId>

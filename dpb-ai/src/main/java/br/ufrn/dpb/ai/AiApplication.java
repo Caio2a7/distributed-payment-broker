@@ -24,7 +24,7 @@ public class AiApplication {
         return MessageWindowChatMemory.builder().chatMemoryRepository(chatMemoryRepository).maxMessages(10).build();
     }
 
-    // o host da URL do MCP e o nome no Eureka; cada requisicao MCP vai para uma instancia escolhida pelo LoadBalancer
+    // o host da URL do MCP e o nome no Eureka, o LoadBalancer escolhe a instancia a cada requisicao
     @Bean
     McpSyncHttpClientRequestCustomizer mcpDiscovery(LoadBalancerClient loadBalancer) {
         return (request, method, endpoint, body, context) -> {

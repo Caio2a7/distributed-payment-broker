@@ -47,7 +47,7 @@ public class PolicyDocuments implements ApplicationRunner {
             int n = total;
             LOGGER.info(() -> "RAG: " + n + " chunks das politicas no pgvector");
         } catch (RuntimeException e) {
-            // sem Bedrock na subida o servico segue; o assistente so perde o contexto das politicas
+            // sem Bedrock na subida o servico sobe igual, so fica sem o contexto das politicas
             LOGGER.warning(() -> "RAG: falha ao gravar politicas: " + e);
         }
     }

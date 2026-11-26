@@ -19,7 +19,7 @@ spring:
               predicates:
                 - Path=/payments/**,/assistant/**
               filters:
-                # so conexao recusada: o pedido nao chegou ao orchestrator, entao repetir nao duplica pagamento; o lb:// escolhe outra instancia
+                # so conexao recusada, ai o pedido nem chegou no orchestrator e repetir nao duplica pagamento (o lb:// pega outra instancia)
                 - name: Retry
                   args:
                     retries: 2

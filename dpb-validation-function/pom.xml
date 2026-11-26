@@ -31,8 +31,8 @@
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-function-adapter-aws</artifactId>
         </dependency>
-        <!-- O adapter declara as libs do Lambda como provided; o jar do Lambda precisa delas
-             (mesmas versoes com que o spring-cloud-function-adapter-aws foi compilado). -->
+        <!-- o adapter marca as libs do Lambda como provided, mas o jar do Lambda precisa delas
+             (nas versoes que o spring-cloud-function-adapter-aws usou pra compilar) -->
         <dependency>
             <groupId>com.amazonaws</groupId>
             <artifactId>aws-lambda-java-core</artifactId>

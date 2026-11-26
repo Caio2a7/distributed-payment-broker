@@ -30,7 +30,7 @@ public class HttpPlugin implements ServerRequestHandler {
     private static final byte[] ACCEPTED = "{\"accepted\":true}".getBytes();
 
     private final int port;
-    // shortcut: resultados de poll nunca consultados ficam em memoria; expirar por tempo se virar problema
+    // shortcut: poll que ninguem consulta fica em memoria pra sempre, expirar por tempo se virar problema
     private final Map<String, PollObject<byte[]>> polls = new ConcurrentHashMap<>();
     private HttpServer server;
     private Broker broker;
