@@ -17,7 +17,6 @@ import reactor.core.scheduler.Schedulers;
 
 import java.time.Duration;
 
-// sem Retry e sem fallback: autorizar e POST nao idempotente
 @Component
 public class LegacyClient {
     private static final Duration TIMEOUT = Duration.ofSeconds(5);
@@ -37,7 +36,6 @@ public class LegacyClient {
     private final Api api;
 
     public LegacyClient(WebClient.Builder builder, DpbProperties properties) {
-        // Direct Broker: o host "legado" e trocado pelo endereco do authorizer que o Lookup devolver
         LookupClient lookup = new LookupClient(properties.getLookupUrl());
         WebClient webClient = builder.baseUrl("http://legado")
             .filter((request, next) -> Mono.fromCallable(() -> lookup.direct(request.url()))

@@ -46,7 +46,6 @@ public class AssistantService {
             .toolContext(Map.of(GuardedToolCallback.MID, merchantId))
             .call()
             .content()
-            // o Nova as vezes ignora o "sem markdown" do prompt, e o cliente aqui e texto puro
             .replace("**", "");
     }
 }

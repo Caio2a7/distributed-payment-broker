@@ -24,13 +24,11 @@ import java.util.regex.Pattern;
 public class HttpPlugin implements ServerRequestHandler {
     private static final Logger LOGGER = Logger.getLogger(HttpPlugin.class.getName());
     private static final int MAX_BODY = 64 * 1024;
-    // o contexto viaja no protocolo binario: ate 255 entradas e strings de ate 255 bytes
     private static final int MAX_HEADERS = 64;
     private static final Pattern HEADER_VALUE = Pattern.compile("[A-Za-z0-9_.-]{1,64}");
     private static final byte[] ACCEPTED = "{\"accepted\":true}".getBytes();
 
     private final int port;
-    // shortcut: poll que ninguem consulta fica em memoria pra sempre, expirar por tempo se virar problema
     private final Map<String, PollObject<byte[]>> polls = new ConcurrentHashMap<>();
     private HttpServer server;
     private Broker broker;
@@ -67,7 +65,6 @@ public class HttpPlugin implements ServerRequestHandler {
             if (objectId.isEmpty()) {
                 throw new RemotingException(RemotingException.Kind.NOT_FOUND, "Use /{objectId}/{operation}");
             }
-            // Direct Broker: o no so atende o que hospeda, o endereco dos outros vem do Lookup
             if (!broker.objectIds().contains(objectId)) {
                 throw new RemotingException(RemotingException.Kind.NOT_FOUND,
                     "Object '" + objectId + "' is not hosted here, find it at /_lookup/" + objectId);

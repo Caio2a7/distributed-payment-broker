@@ -16,9 +16,11 @@ import java.io.IOException;
 public class Main {
     public static void main(String[] args) throws IOException {
         DpbApplication app = DpbApplication.create("AUTHORIZER", 32).interceptor(new LoggingInterceptor());
+
         PaymentService paymentService = new PaymentService(new InMemoryTransactionRepository(),
             app.config().secret("dpb.hmac-secret"), app.requestor().proxy(LedgerClient.class),
             app.requestor().proxy(StatementClient.class));
+
         app.register(PaymentController.class, () -> new PaymentController(paymentService))
             .register(FeeController.class, () -> new FeeController(paymentService))
             .plugin(new TcpPlugin(app.config().getInt("dpb.tcp-port")))

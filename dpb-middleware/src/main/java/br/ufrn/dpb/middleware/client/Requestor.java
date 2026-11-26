@@ -68,7 +68,6 @@ public class Requestor {
                 : remoteCall(remote.id(), method, args != null ? args : new Object[0]));
     }
 
-    // o modo sai da assinatura: anotacao nos void, PollObject no retorno ou ResultCallback no parametro
     @SuppressWarnings("unchecked")
     private Object remoteCall(String objectId, Method method, Object[] args) {
         MethodMapping mapping = method.getAnnotation(MethodMapping.class);
