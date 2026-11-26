@@ -323,7 +323,7 @@
       "_type": "request_group",
       "parentId": "wrk_dpblocal",
       "name": "INTERNO",
-      "description": "Chamadas direto nos servicos. Na cloud, GraphQL e MCP precisam do tunel (scripts/demo/01-tunel.sh).",
+      "description": "Chamadas direto nos servicos. Na cloud, GraphQL e MCP precisam do tunel (scripts/demo/tunnel.sh start).",
       "metaSortKey": 3,
       "environment": {},
       "created": 1796600000000,

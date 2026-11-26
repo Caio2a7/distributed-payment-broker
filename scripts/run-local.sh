@@ -38,7 +38,7 @@ up() { # nome, porta, log, condicao
 
 grep -qw server1 /etc/hosts || { echo "Falta '127.0.0.1 server1 server2' no /etc/hosts: rode make build"; exit 1; }
 busy=$(for p in 8000 8081 8082 8100 8101 8300 8400 8500 8761 8762 8888 9081 9082; do ss -ltn "sport = :$p" | grep -q LISTEN && echo -n "$p "; done)
-[ -z "$busy" ] || { echo "Portas ocupadas: $busy(rode make stop; se for o tunel da cloud, scripts/demo/01-tunel.sh fechar)"; exit 1; }
+[ -z "$busy" ] || { echo "Portas ocupadas: $busy(rode make stop; se for o tunel da cloud, scripts/demo/tunnel.sh stop)"; exit 1; }
 
 echo "Infra (Docker): Vault, Postgres, Redis, Zipkin, Prometheus e Grafana"
 docker compose up -d --quiet-pull > "$RUN/docker.log" 2>&1 || fail "docker compose" "" "$RUN/docker.log"
