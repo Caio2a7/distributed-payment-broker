@@ -8,6 +8,8 @@ import br.ufrn.dpb.ledger.repository.MerchantRepository;
 import br.ufrn.dpb.ledger.service.LedgerService;
 import br.ufrn.dpb.middleware.DpbApplication;
 import br.ufrn.dpb.middleware.interceptor.LoggingInterceptor;
+import br.ufrn.dpb.middleware.transport.http.HttpPlugin;
+import br.ufrn.dpb.middleware.transport.tcp.TcpPlugin;
 
 import java.io.IOException;
 
@@ -25,6 +27,8 @@ public class Main {
 
         app.register(LedgerController.class, () -> new LedgerController(ledgerService))
             .register(StatementController.class, StatementController::new)
+            .plugin(new TcpPlugin(app.config().getInt("dpb.tcp-port")))
+            .plugin(new HttpPlugin(app.config().getInt("dpb.http-port")))
             .run();
     }
 }

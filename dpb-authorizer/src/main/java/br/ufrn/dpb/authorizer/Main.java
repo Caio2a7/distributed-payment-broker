@@ -8,6 +8,8 @@ import br.ufrn.dpb.authorizer.repository.InMemoryTransactionRepository;
 import br.ufrn.dpb.authorizer.service.PaymentService;
 import br.ufrn.dpb.middleware.DpbApplication;
 import br.ufrn.dpb.middleware.interceptor.LoggingInterceptor;
+import br.ufrn.dpb.middleware.transport.http.HttpPlugin;
+import br.ufrn.dpb.middleware.transport.tcp.TcpPlugin;
 
 import java.io.IOException;
 
@@ -19,6 +21,8 @@ public class Main {
             app.requestor().proxy(StatementClient.class));
         app.register(PaymentController.class, () -> new PaymentController(paymentService))
             .register(FeeController.class, () -> new FeeController(paymentService))
+            .plugin(new TcpPlugin(app.config().getInt("dpb.tcp-port")))
+            .plugin(new HttpPlugin(app.config().getInt("dpb.http-port")))
             .run();
     }
 }
