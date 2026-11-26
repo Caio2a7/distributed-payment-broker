@@ -1,5 +1,6 @@
 package br.ufrn.dpb.orchestrator.controller;
 
+import br.ufrn.dpb.middleware.protocol.RemotingException;
 import br.ufrn.dpb.orchestrator.dto.PaymentRequest;
 import br.ufrn.dpb.orchestrator.dto.PaymentResponse;
 import br.ufrn.dpb.orchestrator.service.PaymentService;
@@ -31,7 +32,7 @@ public class PaymentController {
     }
 
     @ExceptionHandler({CallNotPermittedException.class, BulkheadFullException.class,
-        WebClientException.class, IllegalStateException.class})
+        WebClientException.class, IllegalStateException.class, RemotingException.class})
     public ResponseEntity<PaymentResponse> unavailable(RuntimeException e) {
         LOGGER.warning(() -> "pagamento indisponivel: " + e);
         return ResponseEntity.status(503).body(new PaymentResponse("UNAVAILABLE", null, null, null,
