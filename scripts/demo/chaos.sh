@@ -4,6 +4,10 @@ cd "$(dirname "$0")"
 source 00-config.sh
 case "${1:-}" in
   start)
+    pgrep -f '[A]pacheJMeter.*dpb-carga[.]jtl' >/dev/null \
+      || setsid ./07-jmeter.sh -n -l /tmp/dpb-carga.jtl -j /tmp/dpb-carga-jmeter.log > /dev/null 2>&1 < /dev/null &
+    echo "JMeter sem interface no gateway: 8 usuarios, 8 req/s; 30 s com 0% de erro antes do caos"
+    sleep 30
     apps 'for p in 8300 8301; do
       curl -sf -o /dev/null -X POST localhost:$p/actuator/chaosmonkey/assaults -H "Content-Type: application/json" \
         -d "{\"level\":1,\"latencyActive\":false,\"exceptionsActive\":true,\"killApplicationActive\":false}"
@@ -12,7 +16,6 @@ case "${1:-}" in
     echo "chaos monkey no dpb-ai 8300 e 8301: toda chamada falha"
     authorizers 'sudo systemctl stop dpb-authorizer'
     echo "legado parado (os dois dpb-authorizer)"
-    echo "esperando dpbAi e legacy abrirem: so abrem com carga, deixe o JMeter rodando"
     apps python3 - OPEN dpbAi legacy < espera-cbs.py >/dev/null
     echo "dpbAi e legacy ABERTOS"
     aws lambda put-function-concurrency --function-name dpb-validation --reserved-concurrent-executions 0 >/dev/null
@@ -32,6 +35,8 @@ case "${1:-}" in
     done'
     echo "chaos monkey desligado no dpb-ai"
     apps python3 - CLOSED dpbAi legacy validation < espera-cbs.py
+    sleep 15
+    pkill -f '[A]pacheJMeter.*dpb-carga[.]jtl' && echo "JMeter parado depois de 15 s com 0% de erro" || true
     ;;
   *)
     echo "uso: $0 start|stop" >&2

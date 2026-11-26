@@ -11,7 +11,7 @@ while True:
     except OSError:
         pass
     if time.time() > fim:
-        sys.exit(f"circuit breakers nao chegaram a {alvo} em 180 s (o JMeter esta rodando?)")
+        sys.exit(f"circuit breakers nao chegaram a {alvo} em 180 s")
     time.sleep(0.5)
 for p in est:
     print(f"{p}: " + " ".join(f"{c}={est[p][c]['state']}" for c in sorted(est[p])))
