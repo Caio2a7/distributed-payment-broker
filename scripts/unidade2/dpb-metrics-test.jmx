@@ -2,18 +2,13 @@
 <jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
   <hashTree>
     <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="DPB - Teste de Carga e Capacidade">
-      <stringProp name="TestPlan.comments">Plano de Teste Multi-Protocolo (UDP, TCP, HTTP, gRPC) para o Distributed Payment Broker</stringProp>
+      <stringProp name="TestPlan.comments">Plano de Teste dos dois protocolos (HTTP e TCP) para o Distributed Payment Broker</stringProp>
       <boolProp name="TestPlan.tearDown_on_shutdown">true</boolProp>
       <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
         <collectionProp name="Arguments.arguments">
           <elementProp name="BROKER_HOST" elementType="Argument">
             <stringProp name="Argument.name">BROKER_HOST</stringProp>
             <stringProp name="Argument.value">${__P(host,54.160.77.3)}</stringProp>
-            <stringProp name="Argument.metadata">=</stringProp>
-          </elementProp>
-          <elementProp name="GATEWAY_UDP_PORT" elementType="Argument">
-            <stringProp name="Argument.name">GATEWAY_UDP_PORT</stringProp>
-            <stringProp name="Argument.value">9090</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
           </elementProp>
           <elementProp name="GATEWAY_TCP_PORT" elementType="Argument">
@@ -24,11 +19,6 @@
           <elementProp name="GATEWAY_HTTP_PORT" elementType="Argument">
             <stringProp name="Argument.name">GATEWAY_HTTP_PORT</stringProp>
             <stringProp name="Argument.value">8080</stringProp>
-            <stringProp name="Argument.metadata">=</stringProp>
-          </elementProp>
-          <elementProp name="GATEWAY_GRPC_PORT" elementType="Argument">
-            <stringProp name="Argument.name">GATEWAY_GRPC_PORT</stringProp>
-            <stringProp name="Argument.value">50051</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
           </elementProp>
           <elementProp name="THREADS" elementType="Argument">
@@ -159,52 +149,6 @@ vars.putObject(&quot;binaryPacketBytes&quot;, packet.array())
           </HeaderManager>
           <hashTree/>
         </hashTree>
-        <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="UDP Payment (Port 9090)" enabled="true">
-          <stringProp name="scriptLanguage">groovy</stringProp>
-          <stringProp name="parameters"></stringProp>
-          <stringProp name="filename"></stringProp>
-          <stringProp name="cacheKey">true</stringProp>
-          <stringProp name="script">import java.net.DatagramPacket
-import java.net.DatagramSocket
-import java.net.InetAddress
-
-byte[] packet = (byte[]) vars.getObject(&quot;binaryPacketBytes&quot;)
-String host = vars.get(&quot;BROKER_HOST&quot;)
-int port = Integer.parseInt(vars.get(&quot;GATEWAY_UDP_PORT&quot;))
-
-String udpKey = &quot;UDP_SOCKET_&quot; + host + &quot;_&quot; + port
-DatagramSocket socket = (DatagramSocket) vars.getObject(udpKey)
-if (socket == null || socket.isClosed()) {
-    socket = new DatagramSocket()
-    socket.setSoTimeout(15000)
-    vars.putObject(udpKey, socket)
-}
-
-SampleResult.sampleStart()
-try {
-    DatagramPacket sendPacket = new DatagramPacket(packet, packet.length, InetAddress.getByName(host), port)
-    socket.send(sendPacket)
-
-    byte[] buffer = new byte[1024]
-    DatagramPacket receivePacket = new DatagramPacket(buffer, buffer.length)
-    socket.receive(receivePacket)
-
-    SampleResult.sampleEnd()
-    SampleResult.setResponseData(receivePacket.getData())
-    SampleResult.setResponseCode(&quot;200&quot;)
-    SampleResult.setResponseMessage(&quot;UDP OK&quot;)
-    SampleResult.setSuccessful(true)
-} catch (Exception e) {
-    SampleResult.sampleEnd()
-    SampleResult.setSuccessful(false)
-    SampleResult.setResponseCode(&quot;500&quot;)
-    SampleResult.setResponseMessage(e.getMessage())
-    try { socket.close() } catch (Exception ignored) {}
-    vars.putObject(udpKey, null)
-}
-</stringProp>
-        </JSR223Sampler>
-        <hashTree/>
         <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="TCP Payment (Port 9090)" enabled="true">
           <stringProp name="scriptLanguage">groovy</stringProp>
           <stringProp name="parameters"></stringProp>
@@ -251,84 +195,6 @@ try {
     SampleResult.setResponseMessage(e.getMessage())
     try { socket.close() } catch (Exception ignored) {}
     vars.putObject(sockKey, null)
-}
-</stringProp>
-        </JSR223Sampler>
-        <hashTree/>
-        <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="gRPC Stream Payment (Port 50051)" enabled="true">
-          <stringProp name="scriptLanguage">groovy</stringProp>
-          <stringProp name="parameters"></stringProp>
-          <stringProp name="filename"></stringProp>
-          <stringProp name="cacheKey">true</stringProp>
-          <stringProp name="script">import io.grpc.ManagedChannel
-import io.grpc.ManagedChannelBuilder
-import io.grpc.MethodDescriptor
-import io.grpc.stub.ClientCalls
-import io.grpc.stub.StreamObserver
-import java.io.ByteArrayInputStream
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-
-byte[] packet = (byte[]) vars.getObject(&quot;binaryPacketBytes&quot;)
-String host = vars.get(&quot;BROKER_HOST&quot;)
-int port = Integer.parseInt(vars.get(&quot;GATEWAY_GRPC_PORT&quot;))
-
-String chanKey = &quot;GRPC_CHANNEL_&quot; + host + &quot;_&quot; + port
-ManagedChannel channel = (ManagedChannel) vars.getObject(chanKey)
-if (channel == null || channel.isShutdown() || channel.isTerminated()) {
-    channel = ManagedChannelBuilder.forAddress(host, port)
-            .usePlaintext()
-            .build()
-    vars.putObject(chanKey, channel)
-}
-
-def byteMarshaller = new MethodDescriptor.Marshaller() {
-    InputStream stream(value) { new ByteArrayInputStream((byte[]) value) }
-    Object parse(java.io.InputStream is) { is.readAllBytes() }
-}
-
-def streamMethod = MethodDescriptor.newBuilder()
-        .setType(MethodDescriptor.MethodType.BIDI_STREAMING)
-        .setFullMethodName(&quot;payment.PaymentService/ProcessPaymentStream&quot;)
-        .setRequestMarshaller(byteMarshaller)
-        .setResponseMarshaller(byteMarshaller)
-        .build()
-
-CountDownLatch latch = new CountDownLatch(1)
-boolean callSuccess = false
-
-SampleResult.sampleStart()
-try {
-    StreamObserver reqObserver = ClientCalls.asyncBidiStreamingCall(
-        channel.newCall(streamMethod, io.grpc.CallOptions.DEFAULT),
-        new StreamObserver() {
-            void onNext(value) {
-                SampleResult.setResponseData((byte[]) value)
-                callSuccess = true
-                latch.countDown()
-            }
-            void onError(Throwable t) {
-                latch.countDown()
-            }
-            void onCompleted() {
-                latch.countDown()
-            }
-        }
-    )
-
-    reqObserver.onNext(packet)
-    reqObserver.onCompleted()
-    latch.await(15, TimeUnit.SECONDS)
-
-    SampleResult.sampleEnd()
-    SampleResult.setSuccessful(callSuccess)
-    SampleResult.setResponseCode(callSuccess ? &quot;200&quot; : &quot;500&quot;)
-    SampleResult.setResponseMessage(callSuccess ? &quot;gRPC OK&quot; : &quot;gRPC Failed&quot;)
-} catch (Exception e) {
-    SampleResult.sampleEnd()
-    SampleResult.setSuccessful(false)
-    SampleResult.setResponseCode(&quot;500&quot;)
-    SampleResult.setResponseMessage(e.getMessage())
 }
 </stringProp>
         </JSR223Sampler>
