@@ -50,7 +50,7 @@ make run
 make stop
 ```
 
-`make run` inicia broker, ledger e authorizer em segundo plano (compila antes se os JARs não existirem). Os logs ficam em `.run/`.
+`make run` inicia ledger e authorizer em segundo plano (compila antes se os JARs não existirem). Os logs ficam em `.run/`.
 
 Para iniciar manualmente, use terminais separados na seguinte ordem:
 
