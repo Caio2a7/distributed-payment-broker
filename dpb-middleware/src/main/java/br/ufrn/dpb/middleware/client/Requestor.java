@@ -2,6 +2,7 @@ package br.ufrn.dpb.middleware.client;
 
 import br.ufrn.dpb.middleware.annotation.Header;
 import br.ufrn.dpb.middleware.annotation.MethodMapping;
+import br.ufrn.dpb.middleware.annotation.OneWay;
 import br.ufrn.dpb.middleware.annotation.RemoteObject;
 import br.ufrn.dpb.middleware.broker.Broker;
 import br.ufrn.dpb.middleware.invoker.Invoker;
@@ -9,6 +10,7 @@ import br.ufrn.dpb.middleware.marshaller.BinaryCodec;
 import br.ufrn.dpb.middleware.protocol.Invocation;
 import br.ufrn.dpb.middleware.protocol.RemotingException;
 
+import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.Proxy;
 import java.lang.reflect.Type;
@@ -52,53 +54,63 @@ public class Requestor {
         await(broker.dispatch(inv, Broker.Mode.SYNC));
     }
 
-    public void fireAndForget(String objectId, String operation, Map<String, String> context, Object... args) {
-        Type[] types = new Type[args.length];
-        for (int i = 0; i < args.length; i++) {
-            types[i] = args[i].getClass();
-        }
-        fireAndForget(new Invocation(objectId, operation, Invocation.Encoding.BINARY, propagate(context), BinaryCodec.encode(args, types)));
-    }
-
     @SuppressWarnings("unchecked")
     public <T> T proxy(Class<T> iface) {
         RemoteObject remote = iface.getAnnotation(RemoteObject.class);
         if (remote == null) {
             throw new IllegalArgumentException(iface.getName() + " is not annotated with @RemoteObject");
         }
-        return (T) Proxy.newProxyInstance(iface.getClassLoader(), new Class<?>[]{iface}, (proxy, method, args) -> {
-            if (method.getDeclaringClass() == Object.class) {
-                return switch (method.getName()) {
-                    case "hashCode" -> System.identityHashCode(proxy);
-                    case "equals" -> proxy == args[0];
-                    default -> "Proxy[" + remote.id() + "]";
-                };
+        return (T) Proxy.newProxyInstance(iface.getClassLoader(), new Class<?>[]{iface}, (proxy, method, args) ->
+            method.getDeclaringClass() == Object.class
+                ? objectMethod(proxy, method, args, remote.id())
+                : remoteCall(remote.id(), method, args != null ? args : new Object[0]));
+    }
+
+    private Object remoteCall(String objectId, Method method, Object[] args) {
+        MethodMapping mapping = method.getAnnotation(MethodMapping.class);
+        if (mapping == null) {
+            throw new IllegalStateException(method + " has no @MethodMapping");
+        }
+        Invocation inv = toInvocation(objectId, mapping.path(), method, args);
+        if (method.isAnnotationPresent(OneWay.class)) {
+            if (method.getReturnType() != void.class) {
+                throw new IllegalStateException(method + " is @OneWay and must return void");
             }
-            MethodMapping mapping = method.getAnnotation(MethodMapping.class);
-            if (mapping == null) {
-                throw new IllegalStateException(method + " has no @MethodMapping");
+            fireAndForget(inv);
+            return null;
+        }
+        byte[] result = invoke(inv);
+        if (method.getReturnType() == void.class) {
+            return null;
+        }
+        return BinaryCodec.decode(result, new Type[]{method.getGenericReturnType()})[0];
+    }
+
+    // @Header vai pro contexto, o resto vai no corpo binario na ordem do metodo
+    private static Invocation toInvocation(String objectId, String operation, Method method, Object[] args) {
+        Map<String, String> context = new HashMap<>();
+        List<Object> bodyValues = new ArrayList<>();
+        List<Type> bodyTypes = new ArrayList<>();
+        Parameter[] params = method.getParameters();
+        for (int i = 0; i < params.length; i++) {
+            Header header = params[i].getAnnotation(Header.class);
+            if (header != null) {
+                context.put(Invocation.header(header.name()), String.valueOf(args[i]));
+            } else {
+                bodyValues.add(args[i]);
+                bodyTypes.add(params[i].getParameterizedType());
             }
-            Object[] values = args != null ? args : new Object[0];
-            Map<String, String> context = new HashMap<>();
-            List<Object> bodyValues = new ArrayList<>();
-            List<Type> bodyTypes = new ArrayList<>();
-            Parameter[] params = method.getParameters();
-            for (int i = 0; i < params.length; i++) {
-                Header header = params[i].getAnnotation(Header.class);
-                if (header != null) {
-                    context.put(Invocation.header(header.name()), String.valueOf(values[i]));
-                } else {
-                    bodyValues.add(values[i]);
-                    bodyTypes.add(params[i].getParameterizedType());
-                }
-            }
-            byte[] body = BinaryCodec.encode(bodyValues.toArray(), bodyTypes.toArray(Type[]::new));
-            byte[] result = invoke(new Invocation(remote.id(), mapping.path(), Invocation.Encoding.BINARY, propagate(context), body));
-            if (method.getReturnType() == void.class) {
-                return null;
-            }
-            return BinaryCodec.decode(result, new Type[]{method.getGenericReturnType()})[0];
-        });
+        }
+        byte[] body = BinaryCodec.encode(bodyValues.toArray(), bodyTypes.toArray(Type[]::new));
+        return new Invocation(objectId, operation, Invocation.Encoding.BINARY, propagate(context), body);
+    }
+
+    private static Object objectMethod(Object proxy, Method method, Object[] args, String objectId) {
+        return switch (method.getName()) {
+            case "hashCode" -> System.identityHashCode(proxy);
+            case "equals" -> proxy == args[0];
+            default -> "Proxy[" + objectId + "]";
+        };
     }
 
     private static Map<String, String> propagate(Map<String, String> context) {

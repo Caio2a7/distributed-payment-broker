@@ -1,16 +1,14 @@
 package br.ufrn.dpb.authorizer.service;
 
 import br.ufrn.dpb.authorizer.client.LedgerClient;
+import br.ufrn.dpb.authorizer.client.StatementClient;
 import br.ufrn.dpb.authorizer.model.CreditCard;
 import br.ufrn.dpb.authorizer.model.Transaction;
 import br.ufrn.dpb.authorizer.repository.TransactionRepository;
-import br.ufrn.dpb.middleware.client.Requestor;
-import br.ufrn.dpb.middleware.protocol.Invocation;
 import br.ufrn.dpb.middleware.protocol.RemotingException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;
-import java.util.Map;
 import java.util.logging.Logger;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -20,13 +18,13 @@ public class PaymentService {
     private final TransactionRepository transactionRepository;
     private final SecretKeySpec keySpec;
     private final LedgerClient ledger;
-    private final Requestor requestor;
+    private final StatementClient statement;
 
-    public PaymentService(TransactionRepository transactionRepository, String secret, LedgerClient ledger, Requestor requestor) {
+    public PaymentService(TransactionRepository transactionRepository, String secret, LedgerClient ledger, StatementClient statement) {
         this.transactionRepository = transactionRepository;
         this.keySpec = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
         this.ledger = ledger;
-        this.requestor = requestor;
+        this.statement = statement;
     }
 
     public String calculateFingerprint(String mid, String cardNumber, long amount, long installments) {
@@ -76,8 +74,7 @@ public class PaymentService {
             transactionRepository.save(transaction);
         }
 
-        requestor.fireAndForget("statement", "record", Map.of(Invocation.CLIENT, mid),
-            operation + " " + fingerprint.substring(0, 12) + " liquid=" + liquidAmount + " status=" + transaction.getStatus());
+        statement.record(mid, operation + " " + fingerprint.substring(0, 12) + " liquid=" + liquidAmount + " status=" + transaction.getStatus());
         return transaction;
     }
 }

@@ -8,7 +8,7 @@ public record Invocation(String objectId, String operation, Encoding encoding, M
     public enum Encoding { BINARY, JSON }
 
     public static final String TRACE_ID = "traceId";
-    public static final String CLIENT = "client";
+    public static final String CLIENT = header("X-Client-Id");
     public static final String HTTP_METHOD = "http.method";
 
     public static String header(String name) {

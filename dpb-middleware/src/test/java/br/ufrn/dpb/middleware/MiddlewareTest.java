@@ -3,6 +3,7 @@ package br.ufrn.dpb.middleware;
 import br.ufrn.dpb.middleware.annotation.ClientDependent;
 import br.ufrn.dpb.middleware.annotation.Header;
 import br.ufrn.dpb.middleware.annotation.MethodMapping;
+import br.ufrn.dpb.middleware.annotation.OneWay;
 import br.ufrn.dpb.middleware.annotation.Param;
 import br.ufrn.dpb.middleware.annotation.PerRequest;
 import br.ufrn.dpb.middleware.annotation.Pooled;
@@ -55,6 +56,17 @@ class MiddlewareTest {
 
         @MethodMapping(path = "scale")
         long scale(@Header(name = "X-Factor") long factor, @Param(name = "a") int a);
+    }
+
+    @RemoteObject(id = "cart")
+    public interface CartClient {
+        @OneWay
+        @MethodMapping(path = "add")
+        void add(@Header(name = "X-Client-Id") String client, @Param(name = "item") String item);
+
+        @OneWay
+        @MethodMapping(path = "add")
+        int addWithResult(@Param(name = "item") String item);
     }
 
     @RemoteObject(id = "calc")
@@ -206,6 +218,20 @@ class MiddlewareTest {
 
         requestor.syncWithServer(json("calc", "soma", Map.of(), "{\"a\":1,\"b\":1}"));
         requestor.fireAndForget(json("calc", "fail", Map.of(), "{}"));
+    }
+
+    @Test
+    void oneWayProxyReachesClientDependentObject() throws Exception {
+        broker = new Broker(dir);
+        broker.register(Cart.class, Cart::new);
+        var requestor = broker.requestor();
+        CartClient cart = requestor.proxy(CartClient.class);
+
+        cart.add("carol", "a");
+        Thread.sleep(200);
+        assertEquals("2", text(requestor.invoke(json("cart", "add", Map.of(Invocation.CLIENT, "carol"), "{\"item\":\"b\"}"))),
+            "o @Header X-Client-Id do proxy escolhe a instancia do cliente");
+        assertThrows(IllegalStateException.class, () -> cart.addWithResult("x"));
     }
 
     @Test
