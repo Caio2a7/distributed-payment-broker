@@ -12,6 +12,7 @@ case "${1:-}" in
     echo "chaos monkey no dpb-ai 8300 e 8301: toda chamada falha"
     authorizers 'sudo systemctl stop dpb-authorizer'
     echo "legado parado (os dois dpb-authorizer)"
+    echo "esperando dpbAi e legacy abrirem: so abrem com carga, deixe o JMeter rodando"
     apps python3 - OPEN dpbAi legacy < espera-cbs.py >/dev/null
     echo "dpbAi e legacy ABERTOS"
     aws lambda put-function-concurrency --function-name dpb-validation --reserved-concurrent-executions 0 >/dev/null
