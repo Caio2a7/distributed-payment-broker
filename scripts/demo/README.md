@@ -1,6 +1,6 @@
 # Demonstrações da unidade 3
 
-Os scripts leem os IPs do `terraform output` (em `cloud/`) e entram por SSH com `cloud/dpb-key.pem`. Os requests ficam no Insomnia em duas coleções: `DPB (cloud)` (`dpb-cloud.insomnia.json`, aponta para a AWS) e `DPB (localhost)` (`dpb-localhost.insomnia.json`, aponta para o `make run spring` na máquina). Na cloud, o GraphQL e o MCP não têm porta pública: o Insomnia chega a eles por `localhost`, com o túnel do `01-tunel.sh` aberto.
+Os scripts leem os IPs do `terraform output` (em `cloud/`) e entram por SSH com `cloud/dpb-key.pem`. Os requests ficam no Insomnia em duas coleções: `DPB (cloud)` (`dpb-cloud.insomnia.json`, aponta para a AWS) e `DPB (localhost)` (`dpb-localhost.insomnia.json`, aponta para o `make run` na máquina). Na cloud, o GraphQL e o MCP não têm porta pública: o Insomnia chega a eles por `localhost`, com o túnel do `01-tunel.sh` aberto.
 
 | Script | Requisito | O que mostra |
 |---|---|---|

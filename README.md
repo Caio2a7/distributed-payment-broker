@@ -43,26 +43,15 @@ Artefatos executáveis gerados:
 
 ## Execução
 
-Para subir e parar tudo localmente:
+Local (precisa de Docker, `uvx` e credenciais AWS para o Bedrock):
 
 ```bash
-make run
-make stop
+make          # ou make build: compila com os testes, gera .run/dev.env e poe server1 server2 no /etc/hosts (pede sudo se faltar)
+make run      # sobe infra, legado e microsservicos e mostra o que ficou no ar, com portas e logs
+make stop     # derruba tudo que o make run subiu (os conteineres do Docker continuam)
 ```
 
-`make run` inicia ledger e authorizer em segundo plano (compila antes se os JARs não existirem). Os logs ficam em `.run/`.
-
-Para iniciar manualmente, use terminais separados na seguinte ordem:
-
-1. Ledger (nó contábil stateful e Lookup, portas 8082 e 9082):
-```bash
-java -jar dpb-ledger/target/dpb-ledger-1.0.0.jar
-```
-
-2. Authorizer (motor de autorização stateless, portas 8081 e 9081):
-```bash
-java -jar dpb-authorizer/target/dpb-authorizer-1.0.0.jar
-```
+O `make run` sobe nesta ordem, cada um só depois de quem ele chama estar no ar: `docker compose` (Vault, Postgres/pgvector, Redis, Zipkin, Prometheus :9091, Grafana :3000) e os segredos no Vault, os 2 Eureka, o Config Server, o ledger com o Lookup, o authorizer, a validação (o Lambda local), o MCP Server, o dpb-ai, os 2 orchestrators e por último o API Gateway. Zera a memória do chat e termina com um pagamento de ponta a ponta. Recusa subir se alguma porta estiver ocupada (por exemplo, o túnel da cloud). Os logs ficam em `.run/`.
 
 ## Chamadas locais ao legado
 
@@ -88,10 +77,9 @@ Serviços em volta do legado (12 fatores em [docs/doze-fatores.md](docs/doze-fat
 | `dpb-mcp-server` | 8500 | Ferramentas MCP `saldo`, `extrato` e `cotar_taxa` |
 | `dpb-validation-function` | 8400 (local) | Validação do cartão; na AWS roda no Lambda |
 
-Local (precisa de Docker, `uvx` e credenciais AWS para o Bedrock). O `make spring` gera os segredos de desenvolvimento em `.run/dev.env`, adiciona `server1 server2` ao `/etc/hosts` se faltar (pede sudo), sobe o `docker compose` (Vault, Postgres/pgvector, Redis, Zipkin, Prometheus :9091, Grafana :3000), grava os segredos no Vault e sobe os serviços:
+Local: `make run` (ver Execução). Com tudo no ar:
 
 ```bash
-make run spring
 curl -X POST localhost:8000/payments -H 'Content-Type: application/json' -d '{"mid":"100202604812345","operation":"PAYMENT","cardNumber":"5555555555554444","expMonth":12,"expYear":2028,"amount":3300,"installments":1}'
 jmeter -n -t scripts/demo/jmeter/carga.jmx -JDURATION=120 -l out.jtl
 ```
