@@ -4,7 +4,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "dpb")
 public class DpbProperties {
-    private String lookupUrl = "http://localhost:8080";
+    private String lookupUrl = "http://localhost:8082";
     private String validationUrl = "http://localhost:8400/validate";
     private long maxAmount = 5_000_000;
     private long riskTimeoutMs = 6_000;

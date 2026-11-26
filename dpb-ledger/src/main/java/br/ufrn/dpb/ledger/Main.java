@@ -25,6 +25,7 @@ public class Main {
 
         LedgerService ledgerService = new LedgerService(merchantRepository);
 
+        // o ledger hospeda o Lookup: o dpb.lookup-host aponta para ele mesmo e ele se registra nele como os authorizers
         app.register(LedgerController.class, () -> new LedgerController(ledgerService))
             .register(StatementController.class, StatementController::new)
             .plugin(new TcpPlugin(app.config().getInt("dpb.tcp-port")))

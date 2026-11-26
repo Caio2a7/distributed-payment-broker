@@ -30,7 +30,7 @@ public class McpServerApplication {
     }
 
     @Bean
-    LegacyClient legacyClient(RestClient.Builder builder, @Value("${dpb.lookup-url:http://localhost:8080}") String lookupUrl) {
+    LegacyClient legacyClient(RestClient.Builder builder, @Value("${dpb.lookup-url:http://localhost:8082}") String lookupUrl) {
         // Direct Broker: o host "legado" e trocado pelo endereco do no que o Lookup devolver
         LookupClient lookup = new LookupClient(lookupUrl);
         RestClient restClient = builder.baseUrl("http://legado")

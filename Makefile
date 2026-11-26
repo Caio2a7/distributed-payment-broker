@@ -1,4 +1,4 @@
-JARS = dpb-broker/target/dpb-broker-1.0.0.jar dpb-ledger/target/dpb-ledger-1.0.0.jar dpb-authorizer/target/dpb-authorizer-1.0.0.jar
+JARS = dpb-ledger/target/dpb-ledger-1.0.0.jar dpb-authorizer/target/dpb-authorizer-1.0.0.jar
 RUN = .run
 
 SPRING_JARS = dpb-eureka-server/target/dpb-eureka-server-1.0.0.jar dpb-config-server/target/dpb-config-server-1.0.0.jar dpb-api-gateway/target/dpb-api-gateway-1.0.0.jar dpb-orchestrator/target/dpb-orchestrator-1.0.0.jar dpb-ai/target/dpb-ai-1.0.0.jar dpb-mcp-server/target/dpb-mcp-server-1.0.0.jar dpb-validation-function/target/dpb-validation-function-1.0.0-aws.jar
@@ -18,9 +18,7 @@ $(JARS) $(SPRING_JARS):
 
 run: $(JARS)
 	@curl -sf localhost:8888/actuator/health >/dev/null || { echo "Config Server fora do ar: rode make config (sobe Vault e Config Server)"; exit 1; }
-	@for m in broker ledger authorizer; do f=$(RUN)/$$m.pid; [ -f $$f ] || continue; p=$$(cat $$f); kill $$p 2>/dev/null; while kill -0 $$p 2>/dev/null; do sleep 0.2; done; rm -f $$f; done
-	@java -jar dpb-broker/target/dpb-broker-1.0.0.jar > $(RUN)/broker.log 2>&1 & echo $$! > $(RUN)/broker.pid
-	@sleep 2
+	@for m in ledger authorizer; do f=$(RUN)/$$m.pid; [ -f $$f ] || continue; p=$$(cat $$f); kill $$p 2>/dev/null; while kill -0 $$p 2>/dev/null; do sleep 0.2; done; rm -f $$f; done
 	@for m in ledger authorizer; do java -jar dpb-$$m/target/dpb-$$m-1.0.0.jar > $(RUN)/$$m.log 2>&1 & echo $$! > $(RUN)/$$m.pid; done
 	@echo "rodando; logs em $(RUN)/*.log"
 
