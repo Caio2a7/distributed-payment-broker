@@ -1,5 +1,3 @@
-# roda na EC2 apps: espera os circuit breakers dos dois orchestrators chegarem ao estado pedido
-# uso: python3 - ESTADO cb... < espera-cbs.py
 import json, sys, time, urllib.request
 
 alvo, cbs = sys.argv[1], sys.argv[2:]

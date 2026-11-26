@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# uso: chaos.sh start derruba dpb-ai, legado e lambda ate os 6 CBs abrirem, chaos.sh stop desfaz ate fecharem
 set -euo pipefail
 cd "$(dirname "$0")"
 source 00-config.sh
@@ -13,7 +12,6 @@ case "${1:-}" in
     echo "chaos monkey no dpb-ai 8300 e 8301: toda chamada falha"
     authorizers 'sudo systemctl stop dpb-authorizer'
     echo "legado parado (os dois dpb-authorizer)"
-    # validation por ultimo: aberta, ela corta as chamadas ao dpbAi e ao legacy e eles nao fecham mais
     apps python3 - OPEN dpbAi legacy < espera-cbs.py >/dev/null
     echo "dpbAi e legacy ABERTOS"
     aws lambda put-function-concurrency --function-name dpb-validation --reserved-concurrent-executions 0 >/dev/null

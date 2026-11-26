@@ -4,7 +4,6 @@ JARS = $(foreach m,eureka-server config-server api-gateway orchestrator ai mcp-s
 
 .PHONY: build run stop diagrama
 
-# compila tudo com os testes e deixa a maquina pronta para o make run
 build: $(DEV_ENV)
 	@command -v uvx >/dev/null || { echo "instale o uv (uvx): o dpb-ai sobe o mcp-server-fetch com ele"; exit 1; }
 	@command -v docker >/dev/null || { echo "instale o Docker: a infra local roda no docker compose"; exit 1; }
@@ -16,7 +15,6 @@ $(DEV_ENV):
 	@mkdir -p $(RUN)
 	@printf 'VAULT_TOKEN=%s\nDPB_DB_PASSWORD=%s\n' $$(openssl rand -hex 16) $$(openssl rand -hex 16) > $@
 
-# sobe infra, legado e microsservicos, e mostra o que ficou no ar
 run: $(DEV_ENV)
 	@ls $(JARS) >/dev/null 2>&1 || $(MAKE) build
 	@$(MAKE) -s stop

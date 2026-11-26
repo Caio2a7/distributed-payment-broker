@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# uso: tunnel.sh start abre o tunel em segundo plano, tunnel.sh stop derruba
 source "$(dirname "$0")/00-config.sh"
 case "${1:-}" in
   stop)
@@ -14,7 +13,6 @@ case "${1:-}" in
     ;;
 esac
 if ! systemctl --user is-active -q dpb-tunel; then
-  # com o DPB local no ar as portas sao dele, e o health da 8300 enganaria o teste abaixo
   busy=$(for p in 8100 8101 8300 8301 8500; do ss -ltn "sport = :$p" | grep -q LISTEN && echo -n "$p "; done)
   if [ -n "$busy" ]; then
     echo "portas ocupadas: $busy(o DPB local esta rodando? rode make stop)" >&2

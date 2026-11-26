@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# sobe o DPB inteiro na maquina e termina com um resumo do que ficou no ar
-# a ordem segue as dependencias: quem chama so sobe depois de quem e chamado estar no Eureka
-# assim ninguem fica uns 30 s sem enxergar o outro, e o gateway sobe por ultimo
 set -uo pipefail
 cd "$(dirname "$0")/.."
 RUN=.run
@@ -17,7 +14,6 @@ fail() {
   exit 1
 }
 start() { java -jar "$2" "${@:3}" > "$RUN/$1.log" 2>&1 & echo $! > "$RUN/$1.pid"; }
-# espera ate a condicao passar, no maximo $1 segundos
 wait_for() {
   local limit=$1
   shift
@@ -30,7 +26,7 @@ wait_for() {
 healthy() { curl -sf "localhost:$1/actuator/health" > /dev/null; }
 answers() { curl -s -o /dev/null "localhost:$1"; }
 in_eureka() { curl -sf "localhost:8761/eureka/apps/$1" > /dev/null; }
-up() { # nome, porta, log, condicao
+up() {
   local name=$1 url=$2 log=$3
   shift 3
   if wait_for 180 "$@"; then ok "$name" "$url" "$log"; else fail "$name" "$url" "$log"; fi
@@ -67,7 +63,6 @@ up "MCP Server" "http://localhost:8500/mcp" "$RUN/mcp.log" in_eureka DPB-MCP-SER
 
 start ai dpb-ai/target/dpb-ai-1.0.0.jar
 up "dpb-ai" "http://localhost:8300/graphql" "$RUN/ai.log" in_eureka DPB-AI
-# a memoria do chat sobrevive entre execucoes no Postgres, e conversa velha faz o modelo copiar resposta antiga
 docker compose exec -T postgres psql -U dpb -d dpb -q -c "delete from spring_ai_chat_memory" > "$RUN/memoria.log" 2>&1 \
   || fail "Memoria do chat" "postgres 5432" "$RUN/memoria.log"
 ok "Memoria do chat zerada" "postgres 5432" "$RUN/memoria.log"
@@ -81,7 +76,6 @@ wait_for 60 bash -c '[ "$(curl -s -H "Accept: application/json" localhost:8761/e
 start api-gateway dpb-api-gateway/target/dpb-api-gateway-1.0.0.jar
 up "API Gateway" "http://localhost:8000" "$RUN/api-gateway.log" healthy 8000
 
-# pagamento de ponta a ponta: gateway, orchestrator, validacao, dpb-ai e legado
 echo "Teste de ponta a ponta"
 smoke() {
   curl -s -m 30 -H 'Content-Type: application/json' localhost:8000/payments \
