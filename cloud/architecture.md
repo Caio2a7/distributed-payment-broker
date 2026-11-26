@@ -8,7 +8,8 @@ Este documento descreve a topologia de rede, controle de portas via Network ACL 
 
 A infraestrutura é provisionada em uma **VPC dedicada** com roteamento interno e padrão **Self-Registration (Auto-Registro)**:
 * O **`dpb-broker`** é a âncora fixa do cluster: possui **Elastic IP público fixo** e **IP privado estático `10.0.1.10`**.
-* O **`dpb-ledger`** e as instâncias do **`dpb-authorizer`** recebem IPs privados dinâmicos via DHCP da VPC e se conectam proativamente ao Broker em `10.0.1.10:9090`, registrando-se via socket TCP permanente (**Single-Socket Channel**).
+* O **`dpb-ledger`** e as instâncias do **`dpb-authorizer`** recebem IPs privados dinâmicos via DHCP da VPC, sobem os próprios plug-ins (authorizer em `8081`/`9081`, ledger em `8082`/`9082`) e se registram no Lookup do broker em `10.0.1.10:9090`, informando objetos e portas.
+* **Direct Broker:** quem chama pergunta ao Lookup (`10.0.1.10:8080/_lookup/{objeto}`) e conecta direto no nó. O broker não repassa chamadas.
 
 ```text
                     INTERNET (só SSH; JMeter e clientes entram pelo API Gateway :8000)
@@ -35,7 +36,7 @@ A infraestrutura é provisionada em uma **VPC dedicada** com roteamento interno 
 │  └──────────────────────────────────────┬────────────────────────────────────────┘  │
 │                                         │                                           │
 │                                         │ Rede Interna (VPC 10.0.1.0/24)            │
-│                                         │ (Single-Socket Channel TCP 9090)          │
+│                                         │ (registro e heartbeat no TCP 9090)        │
 │                       ┌─────────────────┼─────────────────┐                         │
 │                       ▼                 ▼                 ▼                         │
 │  ┌───────────────────────────┐ ┌────────────────┐ ┌───────────────────────────────┐ │
@@ -43,7 +44,7 @@ A infraestrutura é provisionada em uma **VPC dedicada** com roteamento interno 
 │  │ - Stateless (Instância 1) │ │- Stateless (N) │ │ - Stateful                    │ │
 │  │ - IP Privado: Dinâmico    │ │- IP: Dinâmico  │ │ - IP Privado: Dinâmico        │ │
 │  │ - Self-Registration TCP   │ │- Self-Registr. │ │ - Self-Registration TCP       │ │
-│  │ - Portas Externas: 22     │ │- Portas: 22    │ │ - Portas Externas: 22         │ │
+│  │ - 8081/9081 só da VPC     │ │- 8081/9081 VPC │ │ - 8082/9082 só da VPC         │ │
 │  └───────────────────────────┘ └────────────────┘ └───────────────────────────────┘ │
 └─────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -56,7 +57,7 @@ Todas as instâncias utilizam **`t3.micro`** com virtualização HVM e sistema o
 
 | Componente | Papel | Estado | Tipo EC2 | IP Privado | IP Público | Portas de Entrada |
 | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| **`dpb-broker`** | Broker central (Lookup + plug-ins HTTP e TCP) | Stateless | `t3.micro` | `10.0.1.10` (Fixo) | **Elastic IP** (Fixo) | `22` (SSH) + `8080` e `9090` só da VPC (`10.0.0.0/16`) |
+| **`dpb-broker`** | Lookup do Direct Broker (plug-ins HTTP e TCP, não repassa chamadas) | Stateless | `t3.micro` | `10.0.1.10` (Fixo) | **Elastic IP** (Fixo) | `22` (SSH) + `8080` e `9090` só da VPC (`10.0.0.0/16`) |
 | **`dpb-ledger`** | Banco & Livro-Razão Contábil | **Stateful** | `t3.micro` | Dinâmico (DHCP) | Dinâmico (SSH) | `22` (SSH) + VPC Interna (`10.0.0.0/16`) |
 | **`dpb-authorizer`** | Autorizador de Cartões (count = N) | **Stateless** | `t3.micro` | Dinâmico (DHCP) | Dinâmico (SSH) | `22` (SSH) + VPC Interna (`10.0.0.0/16`) |
 
@@ -69,18 +70,17 @@ Todas as instâncias utilizam **`t3.micro`** com virtualização HVM e sistema o
 ## 3. Padrões Distribuídos Aplicados na Nuvem
 
 1. **Single-Socket Channel (*Patterns of Distributed Systems*):**
-   * Os nós internos conectam no Broker em `10.0.1.10:9090` e mantêm uma única conexão TCP aberta continuamente.
-   * Elimina o custo de conexão/desconexão e previne esgotamento de portas no kernel sob alta carga.
-   * Possui timeout de proteção configurado como $10 \times \text{heartbeatInterval}$ ($30\text{ segundos}$).
+   * Cada nó mantém uma única conexão TCP com o Lookup (`10.0.1.10:9090`) para registro e heartbeat.
+   * Quem chama um nó abre uma conexão TCP direta com ele e a reaproveita para todas as chamadas, multiplexadas por `requestId`.
 
 2. **Self-Registration & Service Discovery:**
-   * Ledger e Authorizers enviam `REGISTER` ao subir, com os Object Ids que hospedam e a duração do lease. O Broker os guarda no `Lookup` do middleware (ver `middleware.md`).
+   * Ledger e Authorizers enviam `REGISTER` ao subir, com os Object Ids que hospedam, as portas HTTP e TCP e a duração do lease. O broker os guarda no `Lookup` do middleware (ver `middleware.md`).
 
 3. **Heartbeat & Resiliência (Leasing):**
    * Cada nó envia `HEARTBEAT` a cada 3 segundos, renovando seu lease de 9 segundos. Lease vencido ou conexão caída removem o nó do `Lookup`.
 
-4. **Load Balancing Round-Robin (GoF Strategy):**
-   * As requisições externas são distribuídas equitativamente entre todas as instâncias ativas do Authorizer.
+4. **Load Balancing Round-Robin (Client-Side Discovery):**
+   * O Lookup devolve todas as instâncias vivas do Authorizer, e o cliente (orchestrator, MCP server ou outro nó) alterna entre elas.
 
 ---
 
@@ -94,7 +94,7 @@ Para respeitar os limites da conta gratuita da AWS e **evitar qualquer custo de 
 * **Regras 160 e 170 (`TCP/UDP 1024-65535`):** Permite tráfego de retorno em portas efêmeras.
 
 ### Única porta de entrada: o API Gateway
-O broker não aceita conexão de fora da VPC. O security group `dpb-broker-sg` libera `8080` (HTTP) e `9090` (TCP) só para `10.0.0.0/16`: quem chama o `8080` é o orchestrator e o MCP server, e quem conecta no `9090` são os nós (authorizer e ledger). Clientes e JMeter entram pelo API Gateway (`:8000`), que repassa ao orchestrator.
+Nenhum processo do legado aceita conexão de fora da VPC. O broker (`dpb-broker-sg`) libera `8080` e `9090` só para `10.0.0.0/16`, e os nós (`dpb-internal-sg`) só aceitam tráfego da VPC: o orchestrator e o MCP server consultam o Lookup no `8080` e chamam os nós direto, e os nós se registram no `9090`. Clientes e JMeter entram pelo API Gateway (`:8000`), que repassa ao orchestrator.
 
 ### Regras de Saída (Egress):
 * **Regra 100 (`ALL 0.0.0.0/0`):** Saída livre para internet para downloads de pacotes do sistema operacional (`dnf install`) e respostas a clientes.

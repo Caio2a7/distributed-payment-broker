@@ -1,6 +1,6 @@
 # Distributed Payment Broker (DPB)
 
-Sistema distribuído de intermediação de pagamentos sobre um middleware próprio de objetos remotos (Remoting Patterns), com balanceamento Round-Robin, leases e dois protocolos: HTTP/JSON (8080) e TCP binário (9090).
+Sistema distribuído de intermediação de pagamentos sobre um middleware próprio de objetos remotos (Remoting Patterns), no padrão Direct Broker: cada nó atende HTTP/JSON e TCP binário nas próprias portas, e o broker só faz o Lookup (onde cada objeto está, com leases e round robin).
 
 ## Requisitos
 
@@ -19,7 +19,7 @@ cp .env.example .env
 ```
 
 Defina no `.env` os parâmetros de rede e as credenciais necessárias:
-- `BROKER_HOST`: Endereço IP do Broker central do middleware (padrão local: `127.0.0.1` ou IP público da AWS)
+- `BROKER_HOST`: Endereço IP do broker (o Lookup do middleware) (padrão local: `127.0.0.1` ou IP público da AWS)
 - `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY`: Chaves de acesso AWS para gerenciar instâncias
 - `AWS_REGION`: Região da AWS (padrão: `us-east-1`)
 
@@ -35,7 +35,7 @@ Equivale a `make build` ou `mvn clean package` (roda também os testes do middle
 
 Módulos:
 - `dpb-middleware`: o middleware (Broker, Invoker, Requestor, Lookup, plug-ins HTTP e TCP, ciclo de vida, interceptors). Guia dos padrões e exemplos HTTP em [middleware.md](middleware.md). É embutido nos três JARs pelo `maven-shade-plugin`.
-- `dpb-broker`: Broker central sem objetos próprios; plug-ins HTTP e TCP + Lookup. Não é API Gateway: o único API Gateway é o `dpb-api-gateway` (unidade 3).
+- `dpb-broker`: o Lookup do Direct Broker. Guarda onde cada objeto está (HTTP 8080, TCP 9090) e não repassa chamadas. Não é API Gateway: o único API Gateway é o `dpb-api-gateway` (unidade 3).
 - `dpb-authorizer`: objetos `payments` (pool) e `fees` (por requisição).
 - `dpb-ledger`: objetos `ledger` (estático) e `statement` (por cliente, com passivação).
 
@@ -57,29 +57,29 @@ make stop
 
 Para iniciar manualmente, use terminais separados na seguinte ordem:
 
-1. Broker central (inicializa as portas 8080 e 9090):
+1. Broker, o Lookup (portas 8080 e 9090):
 ```bash
 java -jar dpb-broker/target/dpb-broker-1.0.0.jar
 ```
 
-2. Ledger (nó contábil stateful):
+2. Ledger (nó contábil stateful, portas 8082 e 9082):
 ```bash
 java -jar dpb-ledger/target/dpb-ledger-1.0.0.jar
 ```
 
-3. Instâncias do Authorizer (motores de autorização stateless):
+3. Authorizer (motor de autorização stateless, portas 8081 e 9081):
 ```bash
 java -jar dpb-authorizer/target/dpb-authorizer-1.0.0.jar
 ```
 
 ## Chamadas locais ao legado
 
-Só no ambiente local o broker é chamado direto. Na AWS a única entrada é o API Gateway (`:8000`), e o JMeter fica em `scripts/demo/jmeter/` (ver [scripts/demo/README.md](scripts/demo/README.md)).
+Só no ambiente local os nós são chamados direto. Na AWS a única entrada é o API Gateway (`:8000`), e o JMeter fica em `scripts/demo/jmeter/` (ver [scripts/demo/README.md](scripts/demo/README.md)).
 
 ```bash
-curl -X POST localhost:8080/payments/authorize -d '{"mid":"100202604812345","operation":"PAYMENT","cardNumber":"4111111111111111","expMonth":12,"expYear":2028,"amount":10000,"installments":1}'
-curl -H "X-Merchant-Id: 100202604812345" localhost:8080/ledger/balance
-curl localhost:8080/_lookup
+curl localhost:8080/_lookup                      # onde cada objeto esta
+curl -X POST localhost:8081/payments/authorize -d '{"mid":"100202604812345","operation":"PAYMENT","cardNumber":"4111111111111111","expMonth":12,"expYear":2028,"amount":10000,"installments":1}'
+curl -H "X-Merchant-Id: 100202604812345" localhost:8082/ledger/balance
 ```
 
 ## Unidade 3: microsserviços Spring

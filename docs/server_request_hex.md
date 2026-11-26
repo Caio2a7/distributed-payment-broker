@@ -1,10 +1,10 @@
 # Requisição binária na mão (TCP)
 
-Cotação de taxa `fees/quote` (cartão Visa, R$ 100,00, 3 parcelas), requestId 7:
+Cotação de taxa `fees/quote` (cartão Visa, R$ 100,00, 3 parcelas), requestId 7, direto no TCP do authorizer (porta 9081):
 
 ```bash
 { printf '\x00\x00\x00\x37\x01\x00\x00\x00\x07\x00\x00\x00\x2e\x04\x66\x65\x65\x73\x05\x71\x75\x6f\x74\x65\x00\x00\x10\x34\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x31\x00\x00\x00\x00\x00\x00\x27\x10\x00\x00\x00\x00\x00\x00\x00\x03'; sleep 1; } \
-  | nc -w 2 127.0.0.1 9090 | xxd -p
+  | nc -w 2 127.0.0.1 9081 | xxd -p
 # 0000001a0200000007000000110100000000000001900000000000002580
 ```
 
