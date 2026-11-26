@@ -1,51 +1,38 @@
-# Demonstrações da unidade 3
+# AWS demo scripts
 
-Os scripts leem os IPs do `terraform output` (em `cloud/`) e entram por SSH com `cloud/dpb-key.pem`. Os requests ficam no Insomnia em duas coleções: `DPB (cloud)` (`dpb-cloud.insomnia.json`, aponta para a AWS) e `DPB (localhost)` (`dpb-localhost.insomnia.json`, aponta para o `make run` na máquina). Na cloud, o GraphQL e o MCP não têm porta pública: o Insomnia chega a eles por `localhost`, com o túnel do `tunnel.sh start` aberto.
+These scripts drive the AWS deployment created by `cloud/deploy.sh`. They read the IPs from `terraform output` (in `cloud/`) and connect over SSH with `cloud/dpb-key.pem`, so they work again after any new `terraform apply`.
 
-| Script | Requisito | O que mostra |
-|---|---|---|
-| `tunnel.sh start` | — | Abre em segundo plano o túnel SSH para a EC2 apps (`localhost` 8100, 8101, 8300, 8301, 8500) e espera responder. `tunnel.sh stop` fecha. |
-| `02-preparar.sh` | — | Zera a memória do chat, desliga o Chaos Monkey, mostra a saúde dos serviços e o estado dos circuit breakers. Rode antes de gravar. |
-| `03-rate-limit.sh` | 3. API Gateway | 60 pagamentos ao mesmo tempo: passa a rajada (20) e o resto volta 429. |
-| `04-fail-fast.sh` | 4. Config Server | Orchestrator apontando para um Config Server inexistente não sobe. |
-| `05-refresh.sh 4000` | 4. Config Server | Muda `dpb.max-amount`, faz push e chama `/actuator/refresh` nos dois orchestrators. Pagamento acima de R$ 40,00 volta 422. Depois rode `05-refresh.sh 5000000`. |
-| `06-vault.sh` | 8. Vault | Chaves de `secret/dpb-ai`, sem os valores, e o `dpb-ai` conectado ao Postgres com a senha lida do Vault. Copia o token para a área de transferência: cole na UI do Vault (`:8200/ui`, Method Token). |
-| `07-jmeter.sh` | 9 a 12 | JMeter com interface (`jmeter/carga.jmx`): 8 usuários (acima de 5 e abaixo do Knee de 12), 8 req/s, 15 min. Summary Report com 0% de erro, gráfico de requisições por segundo (verde sucesso, vermelho falha); a árvore "Erros" mostra só as falhas. |
-| `chaos.sh start` | 9 a 12 | Sobe o JMeter sem interface (`jmeter/carga.jmx`, 8 usuários) e espera 30 s com 0% de erro. Depois liga o Chaos Monkey de exceções nos dois `dpb-ai` e os dois `dpb-authorizer` do legado parados, até `dpbAi` e `legacy` abrirem; depois o Lambda fica sem concorrência (429) e `validation` abre. Termina com os 6 CBs ABERTOS. |
-| `chaos.sh stop` | 9 a 12 | Libera o Lambda, religa o legado e desliga o Chaos Monkey; espera os 6 CBs passarem por MEIO ABERTO até FECHADO e para o JMeter 15 s depois. |
-| `knee.sh` | 12. Capacidade | JMeter com interface (`jmeter/knee.jmx`): um grupo sobe de 2 a 18 usuários, mais 2 a cada 20 s, com gráfico de requisições por segundo. No fim, o tearDown "Knee e Usable Capacity" agrupa as amostras por usuários ativos e mostra a tabela, o Knee e a Usable Capacity em "Resultado do Knee". Levanta o rate limit do gateway antes e o restaura ao fechar o JMeter. |
-
-Os scripts do JMeter repassam argumentos extras ao `jmeter` (ex.: `07-jmeter.sh -JTHREADS=10`; `-n` roda sem interface).
-
-## Vídeo de resiliência (fluxo do enunciado)
-
-1. `02-preparar.sh`; abra o Grafana (`http://32.200.98.212:3000`, dashboard "DPB - Unidade 3", últimos 10 min).
-2. `chaos.sh start`: sobe a carga sozinho; nos primeiros 30 s o Grafana mostra 0% de erro, 6 CBs FECHADOS e 6 instâncias no ar. Depois, no Grafana, taxa de erro 5xx sobe, aparecem fallback e fast-fail e os 6 CBs ficam ABERTOS.
-3. `chaos.sh stop`: a taxa de erro cai a 0, os 6 CBs voltam a FECHADO e a carga para.
-
-## Coleção do Insomnia
-
-Três pastas em cada coleção:
-
-- **PAGAMENTOS:** um aprovado (o valor muda a cada segundo, então pode repetir sem cair no duplicado), um recusado pela IA por risco alto (R$ 45.000 em 12x, volta REVIEW) e um recusado pelo Lambda (cartão inválido, 422).
-- **CHAT:** memória (diz e lembra o nome), RAG (estorno), MCP próprio (saldo e taxa) e MCP de terceiro (dólar). Rode na ordem, depois do `02-preparar.sh`.
-- **INTERNO:** GraphQL do dpb-ai, Eureka e a lista de ferramentas do MCP Server. Na cloud, GraphQL e MCP precisam do túnel.
-
-As variáveis ficam no Base Environment: `gateway`, `eureka`, `ai`, `mcp` e `mid` (o lojista `100202607965432`). Se o `terraform apply` trocar os IPs, atualize `gateway` e `eureka` na `DPB (cloud)`.
-
-## URLs (EC2 infra 32.200.98.212, API Gateway 3.238.78.42)
-
-| O quê | URL |
+| Script | What it shows |
 |---|---|
-| API Gateway (público) | `http://3.238.78.42:8000/payments` e `/assistant/chat` (cabeçalho `X-Merchant-Id`) |
-| Eureka | `http://32.200.98.212:8761` e `:8762` |
-| Config Server | `http://32.200.98.212:8888/dpb-orchestrator/default` |
-| Grafana | `http://32.200.98.212:3000`, dashboard "DPB - Unidade 3" |
-| Zipkin | `http://32.200.98.212:9411` |
-| Prometheus | `http://32.200.98.212:9091` |
-| Lambda | `https://x757cpf6ygxa6jwznuqk57tobm0mmvbz.lambda-url.us-east-1.on.aws/validate` |
-| Actuator, Chaos Monkey | `http://localhost:8100` e `:8101` (com o túnel) |
-| GraphQL | `http://localhost:8300/graphql` (com o túnel) |
-| MCP | `http://localhost:8500/mcp` (com o túnel) |
+| `tunnel.sh start` | Opens a background SSH tunnel to the `apps` EC2 (`localhost` 8100, 8101, 8300, 8301, 8500) and waits for it. `tunnel.sh stop` closes it. GraphQL, MCP and the actuators have no public port. |
+| `02-preparar.sh` | Clears the chat memory, disables Chaos Monkey and prints service health and circuit breaker states. |
+| `03-rate-limit.sh` | 60 concurrent payments: the burst (20) goes through and the rest gets `429` from the gateway. |
+| `04-fail-fast.sh` | An orchestrator pointed at a missing Config Server refuses to start. |
+| `05-refresh.sh 4000` | Changes `dpb.max-amount`, pushes it to the config repo and calls `/actuator/refresh` on both orchestrators. A payment above R$ 40.00 now returns `422`. Restore with `05-refresh.sh 5000000`. |
+| `06-vault.sh` | Lists the keys of `secret/dpb-ai` (not the values) and shows `dpb-ai` connected to Postgres with the password read from Vault. |
+| `07-jmeter.sh` | JMeter GUI with `jmeter/carga.jmx`: 8 users (below the knee), 8 req/s, 15 min. |
+| `chaos.sh start` | Starts headless JMeter load and waits 30 s at 0% errors. Then enables Chaos Monkey exceptions on both `dpb-ai`, stops both legacy authorizers and removes the Lambda concurrency. Ends with all 6 circuit breakers OPEN. |
+| `chaos.sh stop` | Reverts everything, waits for the 6 circuit breakers to go HALF_OPEN and then CLOSED, and stops the load 15 s later. |
+| `knee.sh` | JMeter GUI with `jmeter/knee.jmx`: ramps from 2 to 18 users, 2 more every 20 s. A tearDown groups samples by active users and prints the knee and usable capacity. Raises the gateway rate limit during the run and restores it when JMeter closes. |
 
-Com exceção do gateway e do Lambda, as portas só abrem para o IP de administrador (`admin_cidr` do Terraform).
+The JMeter scripts forward extra arguments to `jmeter` (e.g. `07-jmeter.sh -JTHREADS=10`; `-n` runs headless).
+
+## Resilience demo
+
+1. `02-preparar.sh`, then open Grafana (`http://<infra>:3000`, dashboard "DPB - Unidade 3", last 10 min).
+2. `chaos.sh start`: for 30 s Grafana shows 0% errors and all circuit breakers CLOSED. Then the 5xx rate rises, fallbacks and fast-fails appear and the circuit breakers turn OPEN.
+3. `chaos.sh stop`: errors drop back to 0 and the circuit breakers return to CLOSED.
+
+## Endpoints
+
+| Service | URL |
+|---|---|
+| API Gateway (public) | `http://<gateway>:8000/payments` and `/assistant/chat` (`X-Merchant-Id` header) |
+| Eureka | `http://<infra>:8761` and `:8762` |
+| Config Server | `http://<infra>:8888/dpb-orchestrator/aws` |
+| Grafana / Prometheus / Zipkin | `http://<infra>:3000`, `:9091`, `:9411` |
+| Actuator, Chaos Monkey, GraphQL, MCP | `http://localhost:8100`, `:8101`, `:8300/graphql`, `:8500/mcp` (through the tunnel) |
+
+Except for the gateway and the Lambda URL, ports are only open to the admin IP (`admin_cidr` in Terraform).
+
+The Insomnia collection `dpb-localhost.insomnia.json` has the same requests for the local stack (`make run`): payments (approved, held for review by the AI, rejected by the Lambda), chat (memory, RAG, own MCP, third-party MCP) and internals (GraphQL, Eureka, MCP `tools/list`).

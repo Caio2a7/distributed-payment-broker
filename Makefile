@@ -23,5 +23,5 @@ run: $(DEV_ENV)
 stop:
 	@for f in $(RUN)/*.pid; do [ -f $$f ] || continue; p=$$(cat $$f); kill $$p 2>/dev/null; while kill -0 $$p 2>/dev/null; do sleep 0.2; done; rm -f $$f; done
 
-diagrama: docs/arquitetura.svg
-	chromium --headless=new --disable-gpu --hide-scrollbars --window-size=1200,570 --force-device-scale-factor=1.5 --screenshot=$(CURDIR)/arquitetura.png file://$(CURDIR)/docs/arquitetura.svg
+diagrama: docs/architecture.svg
+	chromium --headless=new --disable-gpu --hide-scrollbars --window-size=1200,570 --force-device-scale-factor=1.5 --screenshot=$(CURDIR)/docs/architecture.png file://$(CURDIR)/docs/architecture.svg
