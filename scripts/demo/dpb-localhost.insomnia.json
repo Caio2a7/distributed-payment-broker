@@ -1,7 +1,7 @@
 {
   "_type": "export",
   "__export_format": 4,
-  "__export_date": "2026-12-06T12:00:00Z",
+  "__export_date": "2026-12-08T10:00:00Z",
   "__export_source": "insomnia.desktop.app:v12.5.0",
   "resources": [
     {
@@ -9,8 +9,10 @@
       "_type": "workspace",
       "parentId": null,
       "name": "DPB (localhost)",
-      "description": "Demonstracoes do DPB; ordem em scripts/demo/README.md",
-      "scope": "collection"
+      "description": "",
+      "scope": "collection",
+      "created": 1796600000000,
+      "modified": 1796600000000
     },
     {
       "_id": "env_dpblocal",
@@ -19,41 +21,44 @@
       "name": "Base Environment",
       "data": {
         "gateway": "http://localhost:8000",
-        "lambda": "http://localhost:8400/validate",
         "eureka": "http://localhost:8761",
-        "config": "http://localhost:8888",
-        "orchestrator": "http://localhost:8100",
         "ai": "http://localhost:8300",
         "mcp": "http://localhost:8500",
         "mid": "100202607965432"
-      }
+      },
+      "created": 1796600000000,
+      "modified": 1796600000000
     },
     {
       "_id": "jar_dpblocal",
       "_type": "cookie_jar",
       "parentId": "wrk_dpblocal",
       "name": "Default Jar",
-      "cookies": []
+      "cookies": [],
+      "created": 1796600000000,
+      "modified": 1796600000000
     },
     {
-      "_id": "fld_dpblocal1",
+      "_id": "fld_dpblocal_pag",
       "_type": "request_group",
       "parentId": "wrk_dpblocal",
-      "name": "1. Pagamento",
+      "name": "PAGAMENTOS",
       "description": "POST /payments no API Gateway. Valores em centavos.",
       "metaSortKey": 1,
-      "environment": {}
+      "environment": {},
+      "created": 1796600000000,
+      "modified": 1796600000000
     },
     {
-      "_id": "req_dpblocal11",
+      "_id": "req_dpblocal_pag1",
       "_type": "request",
-      "parentId": "fld_dpblocal1",
-      "name": "Aprovado (R$ 33,00)",
+      "parentId": "fld_dpblocal_pag",
+      "name": "Aprovado (pode repetir)",
       "method": "POST",
       "url": "{{ _.gateway }}/payments",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"mid\": \"{{ _.mid }}\",\n  \"operation\": \"PAYMENT\",\n  \"cardNumber\": \"4111111111111111\",\n  \"expMonth\": 12,\n  \"expYear\": 2030,\n  \"amount\": 3300,\n  \"installments\": 1\n}"
+        "text": "{\n  \"mid\": \"{{ _.mid }}\",\n  \"operation\": \"PAYMENT\",\n  \"cardNumber\": \"4111111111111111\",\n  \"expMonth\": 12,\n  \"expYear\": 2030,\n  \"amount\": {% now 'custom', '1mmss' %},\n  \"installments\": 1\n}"
       },
       "headers": [
         {
@@ -63,19 +68,23 @@
       ],
       "parameters": [],
       "authentication": {},
-      "description": "",
-      "metaSortKey": 1
+      "description": "Valor muda a cada segundo (R$ 100,00 a R$ 159,59), entao nunca cai no bloqueio de duplicado. Abaixo de R$ 1.000 a regra fixa aprova e o saldo sobe.",
+      "metaSortKey": 1,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
     },
     {
-      "_id": "req_dpblocal12",
+      "_id": "req_dpblocal_pag2",
       "_type": "request",
-      "parentId": "fld_dpblocal1",
-      "name": "Vai para a IA (R$ 2.500,00)",
+      "parentId": "fld_dpblocal_pag",
+      "name": "Recusado pela IA: risco alto",
       "method": "POST",
       "url": "{{ _.gateway }}/payments",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"mid\": \"{{ _.mid }}\",\n  \"operation\": \"PAYMENT\",\n  \"cardNumber\": \"4111111111111111\",\n  \"expMonth\": 12,\n  \"expYear\": 2030,\n  \"amount\": 250000,\n  \"installments\": 1\n}"
+        "text": "{\n  \"mid\": \"{{ _.mid }}\",\n  \"operation\": \"PAYMENT\",\n  \"cardNumber\": \"4111111111111111\",\n  \"expMonth\": 12,\n  \"expYear\": 2030,\n  \"amount\": 4500000,\n  \"installments\": 12\n}"
       },
       "headers": [
         {
@@ -85,36 +94,18 @@
       ],
       "parameters": [],
       "authentication": {},
-      "description": "",
-      "metaSortKey": 2
+      "description": "R$ 45.000 em 12x passa pelo LLM: valor centenas de vezes acima da media do lojista. Volta REVIEW (nao autorizado) com o score e o motivo.",
+      "metaSortKey": 2,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
     },
     {
-      "_id": "req_dpblocal13",
+      "_id": "req_dpblocal_pag3",
       "_type": "request",
-      "parentId": "fld_dpblocal1",
-      "name": "Recusado: acima do limite do Config Server",
-      "method": "POST",
-      "url": "{{ _.gateway }}/payments",
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"mid\": \"{{ _.mid }}\",\n  \"operation\": \"PAYMENT\",\n  \"cardNumber\": \"4111111111111111\",\n  \"expMonth\": 12,\n  \"expYear\": 2030,\n  \"amount\": 6000000,\n  \"installments\": 1\n}"
-      },
-      "headers": [
-        {
-          "name": "Content-Type",
-          "value": "application/json"
-        }
-      ],
-      "parameters": [],
-      "authentication": {},
-      "description": "",
-      "metaSortKey": 3
-    },
-    {
-      "_id": "req_dpblocal14",
-      "_type": "request",
-      "parentId": "fld_dpblocal1",
-      "name": "Recusado: cartao invalido no Lambda",
+      "parentId": "fld_dpblocal_pag",
+      "name": "Recusado pelo Lambda: cartao invalido",
       "method": "POST",
       "url": "{{ _.gateway }}/payments",
       "body": {
@@ -129,22 +120,28 @@
       ],
       "parameters": [],
       "authentication": {},
-      "description": "",
-      "metaSortKey": 4
+      "description": "Numero falha no Luhn: o Lambda recusa com 422 e nada chega a IA nem ao legado.",
+      "metaSortKey": 3,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
     },
     {
-      "_id": "fld_dpblocal2",
+      "_id": "fld_dpblocal_chat",
       "_type": "request_group",
       "parentId": "wrk_dpblocal",
-      "name": "2. Assistente (Spring AI)",
-      "description": "POST /assistant/chat no API Gateway. Rode na ordem: a memoria depende da primeira.",
+      "name": "CHAT",
+      "description": "POST /assistant/chat no API Gateway, lojista no header X-Merchant-Id. Rode na ordem.",
       "metaSortKey": 2,
-      "environment": {}
+      "environment": {},
+      "created": 1796600000000,
+      "modified": 1796600000000
     },
     {
-      "_id": "req_dpblocal21",
+      "_id": "req_dpblocal_chat1",
       "_type": "request",
-      "parentId": "fld_dpblocal2",
+      "parentId": "fld_dpblocal_chat",
       "name": "Memoria: diz o nome",
       "method": "POST",
       "url": "{{ _.gateway }}/assistant/chat",
@@ -164,13 +161,17 @@
       ],
       "parameters": [],
       "authentication": {},
-      "description": "",
-      "metaSortKey": 1
+      "description": "Chat Memory: grava a conversa no Postgres.",
+      "metaSortKey": 1,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
     },
     {
-      "_id": "req_dpblocal22",
+      "_id": "req_dpblocal_chat2",
       "_type": "request",
-      "parentId": "fld_dpblocal2",
+      "parentId": "fld_dpblocal_chat",
       "name": "Memoria: lembra o nome",
       "method": "POST",
       "url": "{{ _.gateway }}/assistant/chat",
@@ -190,65 +191,17 @@
       ],
       "parameters": [],
       "authentication": {},
-      "description": "",
-      "metaSortKey": 2
+      "description": "Chat Memory: responde com o que foi dito antes.",
+      "metaSortKey": 2,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
     },
     {
-      "_id": "req_dpblocal23",
+      "_id": "req_dpblocal_chat3",
       "_type": "request",
-      "parentId": "fld_dpblocal2",
-      "name": "MCP proprio: saldo",
-      "method": "POST",
-      "url": "{{ _.gateway }}/assistant/chat",
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"message\": \"Qual o meu saldo?\"\n}"
-      },
-      "headers": [
-        {
-          "name": "Content-Type",
-          "value": "application/json"
-        },
-        {
-          "name": "X-Merchant-Id",
-          "value": "{{ _.mid }}"
-        }
-      ],
-      "parameters": [],
-      "authentication": {},
-      "description": "",
-      "metaSortKey": 3
-    },
-    {
-      "_id": "req_dpblocal24",
-      "_type": "request",
-      "parentId": "fld_dpblocal2",
-      "name": "MCP de terceiro: dolar PTAX",
-      "method": "POST",
-      "url": "{{ _.gateway }}/assistant/chat",
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"message\": \"Qual a cotacao do dolar PTAX mais recente?\"\n}"
-      },
-      "headers": [
-        {
-          "name": "Content-Type",
-          "value": "application/json"
-        },
-        {
-          "name": "X-Merchant-Id",
-          "value": "{{ _.mid }}"
-        }
-      ],
-      "parameters": [],
-      "authentication": {},
-      "description": "",
-      "metaSortKey": 4
-    },
-    {
-      "_id": "req_dpblocal25",
-      "_type": "request",
-      "parentId": "fld_dpblocal2",
+      "parentId": "fld_dpblocal_chat",
       "name": "RAG: politica de estorno",
       "method": "POST",
       "url": "{{ _.gateway }}/assistant/chat",
@@ -268,82 +221,119 @@
       ],
       "parameters": [],
       "authentication": {},
-      "description": "",
-      "metaSortKey": 5
-    },
-    {
-      "_id": "fld_dpblocal3",
-      "_type": "request_group",
-      "parentId": "wrk_dpblocal",
-      "name": "3. Lambda de validacao",
-      "description": "A funcao serverless que o orchestrator chama antes de autorizar.",
+      "description": "RAG: a resposta vem do estornos.md no pgvector.",
       "metaSortKey": 3,
-      "environment": {}
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
     },
     {
-      "_id": "req_dpblocal31",
+      "_id": "req_dpblocal_chat4",
       "_type": "request",
-      "parentId": "fld_dpblocal3",
-      "name": "Valida cartao",
+      "parentId": "fld_dpblocal_chat",
+      "name": "MCP proprio: saldo",
       "method": "POST",
-      "url": "{{ _.lambda }}",
+      "url": "{{ _.gateway }}/assistant/chat",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"mid\": \"100202607965432\",\n  \"operation\": \"PAYMENT\",\n  \"cardNumber\": \"4111111111111111\",\n  \"expMonth\": 12,\n  \"expYear\": 2030,\n  \"amount\": 3300,\n  \"installments\": 1\n}"
+        "text": "{\n  \"message\": \"Qual o meu saldo?\"\n}"
       },
       "headers": [
         {
           "name": "Content-Type",
           "value": "application/json"
+        },
+        {
+          "name": "X-Merchant-Id",
+          "value": "{{ _.mid }}"
         }
       ],
       "parameters": [],
       "authentication": {},
-      "description": "",
-      "metaSortKey": 1
+      "description": "MCP proprio: ferramenta saldo, que consulta o ledger.",
+      "metaSortKey": 4,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
     },
     {
-      "_id": "fld_dpblocal4",
+      "_id": "req_dpblocal_chat5",
+      "_type": "request",
+      "parentId": "fld_dpblocal_chat",
+      "name": "MCP proprio + RAG: taxa",
+      "method": "POST",
+      "url": "{{ _.gateway }}/assistant/chat",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"message\": \"Quanto pago de taxa numa venda de R$ 500 no Elo em 6 parcelas?\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "X-Merchant-Id",
+          "value": "{{ _.mid }}"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "Formula do taxas.md e a ferramenta cotar_taxa: 8%, R$ 40.",
+      "metaSortKey": 5,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_dpblocal_chat6",
+      "_type": "request",
+      "parentId": "fld_dpblocal_chat",
+      "name": "MCP de terceiro: dolar",
+      "method": "POST",
+      "url": "{{ _.gateway }}/assistant/chat",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"message\": \"Qual a cotacao do dolar PTAX mais recente?\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "X-Merchant-Id",
+          "value": "{{ _.mid }}"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "MCP de terceiro: mcp-server-fetch na API do Banco Central.",
+      "metaSortKey": 6,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "fld_dpblocal_int",
       "_type": "request_group",
       "parentId": "wrk_dpblocal",
-      "name": "4. Bastidores",
-      "description": "Servicos sem porta publica, chamados direto, sem passar pelo gateway.",
-      "metaSortKey": 4,
-      "environment": {}
+      "name": "INTERNO",
+      "description": "Chamadas direto nos servicos. Na cloud, GraphQL e MCP precisam do tunel (scripts/demo/01-tunel.sh).",
+      "metaSortKey": 3,
+      "environment": {},
+      "created": 1796600000000,
+      "modified": 1796600000000
     },
     {
-      "_id": "req_dpblocal41",
+      "_id": "req_dpblocal_int1",
       "_type": "request",
-      "parentId": "fld_dpblocal4",
-      "name": "Circuit breakers do orchestrator",
-      "method": "GET",
-      "url": "{{ _.orchestrator }}/actuator/circuitbreakers",
-      "body": {},
-      "headers": [],
-      "parameters": [],
-      "authentication": {},
-      "description": "",
-      "metaSortKey": 1
-    },
-    {
-      "_id": "req_dpblocal42",
-      "_type": "request",
-      "parentId": "fld_dpblocal4",
-      "name": "Chaos Monkey do dpb-ai (estado)",
-      "method": "GET",
-      "url": "{{ _.ai }}/actuator/chaosmonkey",
-      "body": {},
-      "headers": [],
-      "parameters": [],
-      "authentication": {},
-      "description": "",
-      "metaSortKey": 2
-    },
-    {
-      "_id": "req_dpblocal43",
-      "_type": "request",
-      "parentId": "fld_dpblocal4",
-      "name": "GraphQL do dpb-ai: analise de risco",
+      "parentId": "fld_dpblocal_int",
+      "name": "GraphQL: analise de risco",
       "method": "POST",
       "url": "{{ _.ai }}/graphql",
       "body": {
@@ -358,14 +348,41 @@
       ],
       "parameters": [],
       "authentication": {},
-      "description": "",
-      "metaSortKey": 3
+      "description": "A mesma query que o orchestrator manda ao dpb-ai.",
+      "metaSortKey": 1,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
     },
     {
-      "_id": "req_dpblocal44",
+      "_id": "req_dpblocal_int2",
       "_type": "request",
-      "parentId": "fld_dpblocal4",
-      "name": "MCP server: lista de ferramentas",
+      "parentId": "fld_dpblocal_int",
+      "name": "Eureka: servicos registrados",
+      "method": "GET",
+      "url": "{{ _.eureka }}/eureka/apps",
+      "body": {},
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "Instancias de cada servico no Eureka.",
+      "metaSortKey": 2,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_dpblocal_int3",
+      "_type": "request",
+      "parentId": "fld_dpblocal_int",
+      "name": "MCP: lista de ferramentas",
       "method": "POST",
       "url": "{{ _.mcp }}/mcp",
       "body": {
@@ -384,50 +401,12 @@
       ],
       "parameters": [],
       "authentication": {},
-      "description": "",
-      "metaSortKey": 4
-    },
-    {
-      "_id": "fld_dpblocal5",
-      "_type": "request_group",
-      "parentId": "wrk_dpblocal",
-      "name": "5. Infra (Eureka e Config)",
-      "description": "Registro de servicos e configuracao centralizada.",
-      "metaSortKey": 5,
-      "environment": {}
-    },
-    {
-      "_id": "req_dpblocal51",
-      "_type": "request",
-      "parentId": "fld_dpblocal5",
-      "name": "Eureka: servicos registrados",
-      "method": "GET",
-      "url": "{{ _.eureka }}/eureka/apps",
-      "body": {},
-      "headers": [
-        {
-          "name": "Accept",
-          "value": "application/json"
-        }
-      ],
-      "parameters": [],
-      "authentication": {},
-      "description": "",
-      "metaSortKey": 1
-    },
-    {
-      "_id": "req_dpblocal52",
-      "_type": "request",
-      "parentId": "fld_dpblocal5",
-      "name": "Config Server: config do orchestrator",
-      "method": "GET",
-      "url": "{{ _.config }}/dpb-orchestrator/default",
-      "body": {},
-      "headers": [],
-      "parameters": [],
-      "authentication": {},
-      "description": "",
-      "metaSortKey": 2
+      "description": "O que o MCP proprio publica: saldo, extrato e cotar_taxa.",
+      "metaSortKey": 3,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
     }
   ]
 }

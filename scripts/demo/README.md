@@ -1,6 +1,6 @@
 # Demonstrações da unidade 3
 
-Os scripts leem os IPs do `terraform output` (em `cloud/`) e entram por SSH com `cloud/dpb-key.pem`. Os requests ficam no Insomnia em duas coleções: `DPB (cloud)` (`dpb-cloud.insomnia.json`, aponta para a AWS) e `DPB (localhost)` (`dpb-localhost.insomnia.json`, aponta para o `make run spring` na máquina). Na cloud, o Chaos Monkey, o actuator, o GraphQL e o MCP não têm porta pública: o Insomnia chega a eles por `localhost`, com o túnel do `01-tunel.sh` aberto.
+Os scripts leem os IPs do `terraform output` (em `cloud/`) e entram por SSH com `cloud/dpb-key.pem`. Os requests ficam no Insomnia em duas coleções: `DPB (cloud)` (`dpb-cloud.insomnia.json`, aponta para a AWS) e `DPB (localhost)` (`dpb-localhost.insomnia.json`, aponta para o `make run spring` na máquina). Na cloud, o GraphQL e o MCP não têm porta pública: o Insomnia chega a eles por `localhost`, com o túnel do `01-tunel.sh` aberto.
 
 | Script | Requisito | O que mostra |
 |---|---|---|
@@ -26,15 +26,13 @@ Os scripts do JMeter repassam argumentos extras ao `jmeter` (ex.: `07-jmeter.sh 
 
 ## Coleção do Insomnia
 
-| Pasta | Requisito | Túnel (só na cloud) |
-|---|---|---|
-| 1. Pagamento | 3, 6, 7, 13 | não |
-| 2. Assistente | 13 e 14 (memória, MCP próprio, MCP `fetch`, RAG). Rode em ordem, depois do `02-preparar.sh`. | não |
-| 3. Lambda de validação | 7 | não |
-| 4. Bastidores (circuit breakers, Chaos Monkey, GraphQL, MCP server) | 5, 9 a 13 | sim |
-| 5. Infra (Eureka e Config) | 2 e 4 | não |
+Três pastas em cada coleção:
 
-Refresh da config e caos rodam pelos scripts `05-refresh.sh` e `08-chaos-monkey.sh`. As variáveis ficam no Base Environment de cada coleção: `gateway`, `lambda`, `eureka`, `config`, `orchestrator`, `ai`, `mcp` e `mid` (o lojista `100202607965432`). Se o `terraform apply` trocar os IPs, atualize `gateway`, `eureka` e `config` na `DPB (cloud)`.
+- **PAGAMENTOS:** um aprovado (o valor muda a cada segundo, então pode repetir sem cair no duplicado), um recusado pela IA por risco alto (R$ 45.000 em 12x, volta REVIEW) e um recusado pelo Lambda (cartão inválido, 422).
+- **CHAT:** memória (diz e lembra o nome), RAG (estorno), MCP próprio (saldo e taxa) e MCP de terceiro (dólar). Rode na ordem, depois do `02-preparar.sh`.
+- **INTERNO:** GraphQL do dpb-ai, Eureka e a lista de ferramentas do MCP Server. Na cloud, GraphQL e MCP precisam do túnel.
+
+As variáveis ficam no Base Environment: `gateway`, `eureka`, `ai`, `mcp` e `mid` (o lojista `100202607965432`). Se o `terraform apply` trocar os IPs, atualize `gateway` e `eureka` na `DPB (cloud)`.
 
 ## URLs (EC2 infra 32.200.98.212, API Gateway 3.238.78.42)
 
