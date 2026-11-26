@@ -11,11 +11,11 @@ A infraestrutura é provisionada em uma **VPC dedicada** com roteamento interno 
 * O **`dpb-ledger`** e as instâncias do **`dpb-authorizer`** recebem IPs privados dinâmicos via DHCP da VPC e se conectam proativamente ao Broker em `10.0.1.10:9090`, registrando-se via socket TCP permanente (**Single-Socket Channel**).
 
 ```text
-                                  INTERNET (JMeter / Clientes)
+                    INTERNET (só SSH; JMeter e clientes entram pelo API Gateway :8000)
                                                 │
                           ┌─────────────────────┼─────────────────────┐
-                          │                     │ (Portas Públicas:   │
-                     SSH (Porta 22)        9090, 8080)           SSH (Porta 22)
+                          │                     │                     │
+                     SSH (Porta 22)        SSH (Porta 22)        SSH (Porta 22)
                           │                     │                     │
                           ▼                     ▼                     ▼
 ┌─────────────────────────────────────────────────────────────────────────────────────┐
@@ -24,8 +24,6 @@ A infraestrutura é provisionada em uma **VPC dedicada** com roteamento interno 
 │                                                                                     │
 │ CONTROLE DE ACESSO: VPC Network ACL (NACL - 100% Gratuito, a nível de Subnet)       │
 │  - Regra 100: SSH (22)                                                              │
-│  - Regra 110: HTTP POST (8080)                                                      │
-│  - Regra 120: TCP (9090)                                                            │
 │  - Regra 150: Tráfego Interno VPC (10.0.0.0/16)                                     │
 │  - Regras 160/170: Portas Efêmeras de Retorno (1024-65535)                          │
 │                                                                                     │
@@ -33,7 +31,7 @@ A infraestrutura é provisionada em uma **VPC dedicada** com roteamento interno 
 │  │ [EC2: dpb-broker] (t3.micro - Amazon Linux 2023)                             │  │
 │  │ - IP Público Fixo: AWS Elastic IP (EIP)                                      │  │
 │  │ - IP Privado Fixo: 10.0.1.10 (Âncora do Cluster)                              │  │
-│  │ - Portas Públicas: 22 (SSH), 9090 (TCP), 8080 (HTTP)                          │  │
+│  │ - Porta pública: 22 (SSH). 8080 e 9090 só de dentro da VPC                    │  │
 │  └──────────────────────────────────────┬────────────────────────────────────────┘  │
 │                                         │                                           │
 │                                         │ Rede Interna (VPC 10.0.1.0/24)            │
@@ -58,7 +56,7 @@ Todas as instâncias utilizam **`t3.micro`** com virtualização HVM e sistema o
 
 | Componente | Papel | Estado | Tipo EC2 | IP Privado | IP Público | Portas de Entrada |
 | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| **`dpb-broker`** | Broker central (Lookup + plug-ins HTTP e TCP) | Stateless | `t3.micro` | `10.0.1.10` (Fixo) | **Elastic IP** (Fixo) | `22`, `9090` (TCP), `8080` (HTTP) |
+| **`dpb-broker`** | Broker central (Lookup + plug-ins HTTP e TCP) | Stateless | `t3.micro` | `10.0.1.10` (Fixo) | **Elastic IP** (Fixo) | `22` (SSH) + `8080` e `9090` só da VPC (`10.0.0.0/16`) |
 | **`dpb-ledger`** | Banco & Livro-Razão Contábil | **Stateful** | `t3.micro` | Dinâmico (DHCP) | Dinâmico (SSH) | `22` (SSH) + VPC Interna (`10.0.0.0/16`) |
 | **`dpb-authorizer`** | Autorizador de Cartões (count = N) | **Stateless** | `t3.micro` | Dinâmico (DHCP) | Dinâmico (SSH) | `22` (SSH) + VPC Interna (`10.0.0.0/16`) |
 
@@ -92,10 +90,11 @@ Para respeitar os limites da conta gratuita da AWS e **evitar qualquer custo de 
 
 ### Regras de Entrada (Ingress):
 * **Regra 100 (`TCP 22`):** Permite acesso SSH administrativo.
-* **Regra 110 (`TCP 8080`):** Permite requisições HTTP REST (JMeter).
-* **Regra 120 (`TCP 9090`):** Permite conexões TCP (nós internos e JMeter).
 * **Regra 150 (`ALL 10.0.0.0/16`):** Permite comunicação irrestrita entre os nós internos dentro da VPC.
 * **Regras 160 e 170 (`TCP/UDP 1024-65535`):** Permite tráfego de retorno em portas efêmeras.
+
+### Única porta de entrada: o API Gateway
+O broker não aceita conexão de fora da VPC. O security group `dpb-broker-sg` libera `8080` (HTTP) e `9090` (TCP) só para `10.0.0.0/16`: quem chama o `8080` é o orchestrator e o MCP server, e quem conecta no `9090` são os nós (authorizer e ledger). Clientes e JMeter entram pelo API Gateway (`:8000`), que repassa ao orchestrator.
 
 ### Regras de Saída (Egress):
 * **Regra 100 (`ALL 0.0.0.0/0`):** Saída livre para internet para downloads de pacotes do sistema operacional (`dnf install`) e respostas a clientes.
@@ -110,11 +109,11 @@ A partir da raiz do repositório:
 ./cloud/deploy.sh
 ```
 
-### Passo 2: Testar via HTTP ou JMeter
-Após o deploy, o script exibirá o **IP Público Fixo do Broker**:
+### Passo 2: Testar pelo API Gateway
+Após o deploy, o script exibe o endereço do API Gateway, a única entrada pública:
 ```bash
-curl -X POST http://<IP_PUBLICO_BROKER>:8080/payments/authorize -d '{"mid":"100202604812345","operation":"PAYMENT","cardNumber":"4111111111111111","expMonth":12,"expYear":2028,"amount":10000,"installments":1}'
-jmeter -t scripts/unidade2/dpb-load-test.jmx -Jhost=<IP_PUBLICO_BROKER>
+curl -X POST http://<IP_GATEWAY>:8000/payments -H 'Content-Type: application/json' -d '{"mid":"100202607965432","operation":"PAYMENT","cardNumber":"4111111111111111","expMonth":12,"expYear":2030,"amount":10000,"installments":1}'
+./scripts/demo/07-jmeter.sh
 ```
 
 ### Passo 3: Escalar o Authorizer (Ex: subir 4 instâncias)

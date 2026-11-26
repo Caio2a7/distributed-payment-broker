@@ -104,26 +104,6 @@ resource "aws_network_acl" "dpb_nacl" {
   }
 
   ingress {
-    rule_no    = 110
-    protocol   = "tcp"
-    action     = "allow"
-    cidr_block = "0.0.0.0/0"
-    from_port  = 8080
-    to_port    = 8080
-  }
-
-  ingress {
-    rule_no    = 120
-    protocol   = "tcp"
-    action     = "allow"
-    cidr_block = "0.0.0.0/0"
-    from_port  = 9090
-    to_port    = 9090
-  }
-
-
-
-  ingress {
     rule_no    = 150
     protocol   = "-1"
     action     = "allow"
@@ -182,19 +162,19 @@ resource "aws_security_group" "broker_sg" {
 
 
   ingress {
-    description = "Canais TCP dos nos (Protocol Plug-In TCP)"
+    description = "Canal TCP dos nos, so de dentro da VPC"
     from_port   = 9090
     to_port     = 9090
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = ["10.0.0.0/16"]
   }
 
   ingress {
-    description = "JMeter HTTP POST REST"
+    description = "HTTP do orchestrator e do MCP server, so de dentro da VPC (a entrada publica e o API Gateway)"
     from_port   = 8080
     to_port     = 8080
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = ["10.0.0.0/16"]
   }
 
 
