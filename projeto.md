@@ -1,4 +1,4 @@
-> Documento do trabalho 1 (arquitetura anterior ao middleware). Gateway, protocolo e comunicação entre nós mudaram: ver `middleware.md`. As regras de negócio (seção 2) continuam válidas, exceto o status, que agora trafega como ordinal (`PENDING`=0 ... `FAILED`=4).
+> Documento do trabalho 1 (arquitetura anterior ao middleware). Gateway, protocolo e comunicação entre nós mudaram: ver `docs/middleware.md`. As regras de negócio (seção 2) continuam válidas, exceto o status, que agora trafega como ordinal (`PENDING`=0 ... `FAILED`=4).
 
 Plataforma acadêmica de adquirência de cartão em Java 21: valida o cartão, calcula o MDR, registra a transação e credita o líquido ao lojista. Três processos independentes falam um protocolo binário próprio sobre TCP; o cliente entra por UDP, TCP, HTTP ou gRPC. Todo estado é em memória (`TransactionRepository` e `MerchantRepository` isolam essa escolha). Referências no formato `Arquivo.java:linha` apontam para `dpb-*/src/main/java/br/ufrn/dpb/...`.
 

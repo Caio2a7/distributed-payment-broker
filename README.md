@@ -33,7 +33,7 @@ make
 Equivale a `make build` ou `mvn clean package` (roda também os testes do middleware).
 
 Módulos:
-- `dpb-middleware`: o middleware (Broker, Invoker, Requestor, Lookup, plug-ins HTTP e TCP, ciclo de vida, interceptors). Guia dos padrões e exemplos HTTP em [middleware.md](middleware.md). É embutido nos três JARs pelo `maven-shade-plugin`.
+- `dpb-middleware`: o middleware (Broker, Invoker, Requestor, Lookup, plug-ins HTTP e TCP, ciclo de vida, interceptors). Guia dos padrões e exemplos HTTP em [docs/middleware.md](docs/middleware.md). É embutido nos três JARs pelo `maven-shade-plugin`.
 - `dpb-authorizer`: objetos `payments` (pool) e `fees` (por requisição).
 - `dpb-ledger`: objetos `ledger` (estático) e `statement` (por cliente, com passivação).
 
@@ -65,7 +65,7 @@ curl -H "X-Merchant-Id: 100202604812345" localhost:8082/ledger/balance
 
 ## Unidade 3: microsserviços Spring
 
-Serviços em volta do legado (12 fatores em [docs/doze-fatores.md](docs/doze-fatores.md), quadro e roteiro em [arquitetura.md](arquitetura.md)):
+Serviços em volta do legado (12 fatores em [docs/doze-fatores.md](docs/doze-fatores.md), quadro e roteiro em [docs/arquitetura.md](docs/arquitetura.md)):
 
 | Serviço | Porta | Papel |
 |---|---|---|

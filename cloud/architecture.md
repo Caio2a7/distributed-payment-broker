@@ -72,7 +72,7 @@ Todas as instâncias utilizam **`t3.micro`** com virtualização HVM e sistema o
    * Quem chama um nó abre uma conexão TCP direta com ele e a reaproveita para todas as chamadas, multiplexadas por `requestId`.
 
 2. **Self-Registration & Service Discovery:**
-   * Ledger e Authorizers enviam `REGISTER` ao subir, com os Object Ids que hospedam, as portas HTTP e TCP e a duração do lease. O ledger os guarda no `Lookup` do middleware (ver `middleware.md`).
+   * Ledger e Authorizers enviam `REGISTER` ao subir, com os Object Ids que hospedam, as portas HTTP e TCP e a duração do lease. O ledger os guarda no `Lookup` do middleware (ver `docs/middleware.md`).
 
 3. **Heartbeat & Resiliência (Leasing):**
    * Cada nó envia `HEARTBEAT` a cada 3 segundos, renovando seu lease de 9 segundos. Lease vencido ou conexão caída removem o nó do `Lookup`.
