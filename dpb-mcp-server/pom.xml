@@ -22,6 +22,11 @@
     </properties>
 
     <dependencies>
+        <dependency>
+            <groupId>br.ufrn.dpb</groupId>
+            <artifactId>dpb-middleware</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- servidor MCP sobre Streamable HTTP (Spring MVC) -->
         <dependency>
             <groupId>org.springframework.ai</groupId>

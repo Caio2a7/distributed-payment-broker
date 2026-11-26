@@ -22,6 +22,11 @@
 
     <dependencies>
         <dependency>
+            <groupId>br.ufrn.dpb</groupId>
+            <artifactId>dpb-middleware</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
         </dependency>
