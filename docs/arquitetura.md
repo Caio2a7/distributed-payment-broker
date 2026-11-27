@@ -29,7 +29,7 @@ flowchart LR
         leg[DPB unidade 2<br/>gateway, authorizer, ledger]
     end
 
-    lambda[AWS Lambda<br/>dpb-validation-function]
+    lambda[AWS Lambda<br/>dpb-validation]
     bedrock[Amazon Bedrock<br/>Nova 2 Lite + Titan Embed V2]
     bcb[API PTAX do BCB]
 
@@ -82,7 +82,7 @@ Os IPs públicos mudam a cada `terraform apply`; veja `terraform output` em `clo
 | 12-16 | 4. Config Server | Fail-fast com `04-fail-fast.sh`; refresh com `05-refresh.sh 4000` (muda `dpb.max-amount`, push e `/actuator/refresh`) e pagamento acima do novo limite volta 422; `05-refresh.sh 5000000` restaura. |
 | 16-19 | 5. GraphQL | `dpb-ai/src/main/resources/graphql/`, `riskAssessment` e `chat`; cliente `HttpGraphQlClient` no orchestrator. |
 | 19-22 | 6. HTTP Interface e tracing | Clientes `@HttpExchange`; no Zipkin (`http://INFRA:9411`), um trace de pagamento acima de R$ 1.000 atravessa gateway, orchestrator e dpb-ai. |
-| 22-24 | 7. Serverless | Lambda `dpb-validation-function`; cartão inválido volta 422 sem chegar ao legado. |
+| 22-24 | 7. Serverless | Lambda `dpb-validation` (módulo `dpb-validation-function`); cartão inválido volta 422 sem chegar ao legado. |
 | 24-26 | 8. Vault | `06-vault.sh`: chaves de `secret/dpb-ai` e o `dpb-ai` lendo a senha do Postgres por Spring Cloud Vault. |
 | 26-40 | 9 a 12. Resiliência | Roteiro de caos abaixo, com o Grafana (`http://INFRA:3000`, dashboard "DPB - Unidade 3") aberto. |
 | 40-47 | 13 e 14. Spring AI | Assistente: saldo, extrato e taxa (MCP próprio), PTAX (MCP de terceiro `fetch`), política de estorno (RAG), nome lembrado (memória). Pagamento acima de R$ 1.000 com `source: llm`. |
