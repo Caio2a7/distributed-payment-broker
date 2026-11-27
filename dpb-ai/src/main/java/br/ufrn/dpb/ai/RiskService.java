@@ -6,6 +6,7 @@ import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
 import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
 import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,11 +33,13 @@ public class RiskService {
 
     public RiskService(ChatClient.Builder builder, AiProperties properties, VectorStore vectorStore, AiTools tools,
                        @Value("classpath:prompts/risk-system.st") Resource system,
-                       @Value("classpath:prompts/risk-user.st") Resource userTemplate) {
+                       @Value("classpath:prompts/risk-user.st") Resource userTemplate,
+                       @Value("classpath:prompts/rag-context.st") Resource ragContext) {
         this.chatClient = builder
             .defaultSystem(system)
             .defaultAdvisors(
-                QuestionAnswerAdvisor.builder(vectorStore).searchRequest(SearchRequest.builder().topK(1).build()).build(),
+                QuestionAnswerAdvisor.builder(vectorStore).searchRequest(SearchRequest.builder().topK(1).build())
+                    .promptTemplate(new PromptTemplate(ragContext)).build(),
                 new SimpleLoggerAdvisor())
             .build();
         this.properties = properties;

@@ -55,6 +55,11 @@
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-vector-store-advisor</artifactId>
         </dependency>
+        <!-- leitura das politicas para o RAG (slide "Usando o TikaDocumentReader") -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-tika-document-reader</artifactId>
+        </dependency>
         <!-- cliente MCP: dpb-mcp-server (Streamable HTTP) e mcp-server-fetch (stdio) -->
         <dependency>
             <groupId>org.springframework.ai</groupId>

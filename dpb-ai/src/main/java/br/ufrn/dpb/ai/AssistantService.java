@@ -5,6 +5,7 @@ import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
 import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,6 +20,8 @@ import java.util.Map;
  * para o historico guardar a pergunta do usuario e nao o prompt aumentado com os documentos, e uma
  * conversa por usuario ("conversation-" + lojista). O PromptChatMemoryAdvisor dos slides saiu do Spring AI 2.0;
  * o MessageChatMemoryAdvisor faz o mesmo com mensagens por papel, que o Nova suporta.
+ * O template do QuestionAnswerAdvisor (rag-context.st) troca o padrao "responda so pelo contexto", que fazia
+ * o modelo recusar ou inventar saldo e PTAX em vez de chamar as ferramentas.
  */
 @Service
 public class AssistantService {
@@ -27,11 +30,13 @@ public class AssistantService {
     private final Resource system;
 
     public AssistantService(ChatClient.Builder builder, ChatMemory chatMemory, VectorStore vectorStore, AiTools tools,
-                            @Value("classpath:prompts/assistant-system.st") Resource system) {
+                            @Value("classpath:prompts/assistant-system.st") Resource system,
+                            @Value("classpath:prompts/rag-context.st") Resource ragContext) {
         this.chatClient = builder
             .defaultAdvisors(
                 MessageChatMemoryAdvisor.builder(chatMemory).build(),
-                QuestionAnswerAdvisor.builder(vectorStore).searchRequest(SearchRequest.builder().topK(2).build()).build(),
+                QuestionAnswerAdvisor.builder(vectorStore).searchRequest(SearchRequest.builder().topK(2).build())
+                    .promptTemplate(new PromptTemplate(ragContext)).build(),
                 // prompt e resposta no log em DEBUG (logging.level.org.springframework.ai.chat.client.advisor=DEBUG)
                 new SimpleLoggerAdvisor())
             .build();
