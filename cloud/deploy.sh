@@ -15,8 +15,8 @@ terraform -chdir="$CLOUD_DIR" apply -auto-approve -input=false -var "admin_cidr=
 echo "[3/5] Coletando IPs"
 KEY="$CLOUD_DIR/dpb-key.pem"
 chmod 400 "$KEY"
-GW_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw gateway_public_ip)
-GW_PRIV=$(terraform -chdir="$CLOUD_DIR" output -raw gateway_private_ip)
+BROKER_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw broker_public_ip)
+BROKER_PRIV=$(terraform -chdir="$CLOUD_DIR" output -raw broker_private_ip)
 LEDGER_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw ledger_public_ip)
 AUTH_IPS=($(terraform -chdir="$CLOUD_DIR" output -json authorizer_public_ips | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+'))
 INFRA_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw infra_public_ip)
@@ -31,7 +31,7 @@ wait_ssh() {
 }
 
 echo "[4/5] Aguardando SSH"
-wait_ssh "$GW_PUB"
+wait_ssh "$BROKER_PUB"
 wait_ssh "$LEDGER_PUB"
 for ip in "${AUTH_IPS[@]}"; do wait_ssh "$ip"; done
 wait_ssh "$INFRA_PUB"
@@ -66,12 +66,12 @@ SERVICE
 }
 
 echo "[5/5] Realizando deploy"
-deploy_jar "$GW_PUB" "$ROOT_DIR/dpb-gateway/target/dpb-gateway-1.0.0.jar" "9090" "dpb-gateway"
+deploy_jar "$BROKER_PUB" "$ROOT_DIR/dpb-broker/target/dpb-broker-1.0.0.jar" "9090" "dpb-broker"
 sleep 2
-deploy_jar "$LEDGER_PUB" "$ROOT_DIR/dpb-ledger/target/dpb-ledger-1.0.0.jar" "$GW_PRIV 9090" "dpb-ledger"
+deploy_jar "$LEDGER_PUB" "$ROOT_DIR/dpb-ledger/target/dpb-ledger-1.0.0.jar" "$BROKER_PRIV 9090" "dpb-ledger"
 sleep 2
 for ip in "${AUTH_IPS[@]}"; do
-    deploy_jar "$ip" "$ROOT_DIR/dpb-authorizer/target/dpb-authorizer-1.0.0.jar" "$GW_PRIV 9090" "dpb-authorizer"
+    deploy_jar "$ip" "$ROOT_DIR/dpb-authorizer/target/dpb-authorizer-1.0.0.jar" "$BROKER_PRIV 9090" "dpb-authorizer"
 done
 
 VAULT_TOKEN="${VAULT_TOKEN:-$(openssl rand -hex 16)}"
@@ -133,5 +133,5 @@ deploy_jar "$APPS_PUB" "$ROOT_DIR/dpb-orchestrator/target/dpb-orchestrator-1.0.0
 deploy_jar "$APPS_PUB" "$ROOT_DIR/dpb-ai/target/dpb-ai-1.0.0.jar" "--spring.profiles.active=aws,chaos-monkey --server.port=8300" "dpb-ai1" 512m
 deploy_jar "$APPS_PUB" "$ROOT_DIR/dpb-ai/target/dpb-ai-1.0.0.jar" "--spring.profiles.active=aws,chaos-monkey --server.port=8301" "dpb-ai2" 512m
 
-echo "Gateway legado: $GW_PUB | API Gateway: http://$INFRA_PUB:8000 | Eureka: http://$INFRA_PUB:8761"
+echo "Broker legado: $BROKER_PUB | API Gateway: http://$INFRA_PUB:8000 | Eureka: http://$INFRA_PUB:8761"
 echo "Grafana: http://$INFRA_PUB:3000 | Zipkin: http://$INFRA_PUB:9411 | Validacao (Lambda): $VALIDATION_URL"

@@ -183,9 +183,9 @@ resource "aws_network_acl" "dpb_nacl" {
 # ============================================================
 # 3. SECURITY GROUPS (Camada nativa gratuita da AWS)
 # ============================================================
-resource "aws_security_group" "gateway_sg" {
-  name        = "dpb-gateway-sg"
-  description = "Security Group publico para o DPB Gateway"
+resource "aws_security_group" "broker_sg" {
+  name        = "dpb-broker-sg"
+  description = "Security Group publico para o DPB Broker"
   vpc_id      = aws_vpc.dpb_vpc.id
 
   ingress {
@@ -236,7 +236,11 @@ resource "aws_security_group" "gateway_sg" {
   }
 
   tags = {
-    Name = "dpb-gateway-sg"
+    Name = "dpb-broker-sg"
+  }
+
+  lifecycle {
+    create_before_destroy = true
   }
 }
 
@@ -431,12 +435,12 @@ locals {
 # ============================================================
 # 6. INSTANCIAS EC2 (t3.micro)
 # ============================================================
-resource "aws_instance" "gateway" {
+resource "aws_instance" "broker" {
   ami                    = data.aws_ami.al2023.id
   instance_type          = "t3.micro"
   subnet_id              = aws_subnet.dpb_subnet.id
   private_ip             = "10.0.1.10"
-  vpc_security_group_ids = [aws_security_group.gateway_sg.id]
+  vpc_security_group_ids = [aws_security_group.broker_sg.id]
   key_name               = aws_key_pair.dpb_key_pair.key_name
   metadata_options {
     http_tokens = "required"
@@ -444,18 +448,33 @@ resource "aws_instance" "gateway" {
   user_data = local.user_data_script
 
   tags = {
-    Name = "dpb-gateway"
-    Role = "gateway"
+    Name = "dpb-broker"
+    Role = "broker"
   }
 }
 
-resource "aws_eip" "gateway_eip" {
-  instance = aws_instance.gateway.id
+resource "aws_eip" "broker_eip" {
+  instance = aws_instance.broker.id
   domain   = "vpc"
 
   tags = {
-    Name = "dpb-gateway-eip"
+    Name = "dpb-broker-eip"
   }
+}
+
+moved {
+  from = aws_security_group.gateway_sg
+  to   = aws_security_group.broker_sg
+}
+
+moved {
+  from = aws_instance.gateway
+  to   = aws_instance.broker
+}
+
+moved {
+  from = aws_eip.gateway_eip
+  to   = aws_eip.broker_eip
 }
 
 resource "aws_instance" "ledger" {
@@ -608,13 +627,13 @@ resource "aws_lambda_permission" "validation_invoke" {
 # ============================================================
 # 7. OUTPUTS
 # ============================================================
-output "gateway_public_ip" {
-  description = "IP Publico Fixo (Elastic IP) do API Gateway"
-  value       = aws_eip.gateway_eip.public_ip
+output "broker_public_ip" {
+  description = "IP Publico Fixo (Elastic IP) do Broker legado"
+  value       = aws_eip.broker_eip.public_ip
 }
 
-output "gateway_private_ip" {
-  value = aws_instance.gateway.private_ip
+output "broker_private_ip" {
+  value = aws_instance.broker.private_ip
 }
 
 output "ledger_public_ip" {
@@ -652,10 +671,10 @@ output "ssh_commands" {
   description = "Comandos diretos para acesso SSH a cada instancia"
   value = merge(
     {
-      gateway = "ssh -i dpb-key.pem ec2-user@${aws_eip.gateway_eip.public_ip}"
-      ledger  = "ssh -i dpb-key.pem ec2-user@${aws_instance.ledger.public_ip}"
-      infra   = "ssh -i dpb-key.pem ec2-user@${aws_instance.infra.public_ip}"
-      apps    = "ssh -i dpb-key.pem ec2-user@${aws_instance.apps.public_ip}"
+      broker = "ssh -i dpb-key.pem ec2-user@${aws_eip.broker_eip.public_ip}"
+      ledger = "ssh -i dpb-key.pem ec2-user@${aws_instance.ledger.public_ip}"
+      infra  = "ssh -i dpb-key.pem ec2-user@${aws_instance.infra.public_ip}"
+      apps   = "ssh -i dpb-key.pem ec2-user@${aws_instance.apps.public_ip}"
     },
     { for idx, ip in aws_instance.authorizer[*].public_ip : "authorizer_${idx + 1}" => "ssh -i dpb-key.pem ec2-user@${ip}" }
   )
