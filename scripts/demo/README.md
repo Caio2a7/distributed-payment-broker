@@ -40,13 +40,13 @@ Os scripts do JMeter repassam argumentos extras ao `jmeter` (ex.: `07-jmeter.sh 
 | 10 Lambda de validação | 7 | não |
 | 11 Observabilidade | 6, 9 a 12 | não |
 
-As variáveis ficam no Base Environment: `infra`, `gateway`, `mid` (o lojista `100202607965432`), `orq1`, `orq2`, `ai`, `mcp` e `lambda`. Se o `terraform apply` trocar o IP da infra, atualize `infra` e `gateway`.
+As variáveis ficam no Base Environment: `infra`, `gateway`, `mid` (o lojista `100202607965432`), `orq1`, `orq2`, `ai`, `mcp` e `lambda`. Se o `terraform apply` trocar os IPs, atualize `infra` (EC2 infra) e `gateway` (EC2 api-gateway).
 
-## URLs (EC2 infra 32.200.98.212)
+## URLs (EC2 infra 32.200.98.212, API Gateway 3.238.78.42)
 
 | O quê | URL |
 |---|---|
-| API Gateway (público) | `http://32.200.98.212:8000/payments` e `/assistant/chat` (cabeçalho `X-Merchant-Id`) |
+| API Gateway (público) | `http://3.238.78.42:8000/payments` e `/assistant/chat` (cabeçalho `X-Merchant-Id`) |
 | Eureka | `http://32.200.98.212:8761` e `:8762` |
 | Config Server | `http://32.200.98.212:8888/dpb-orchestrator/default` |
 | Grafana | `http://32.200.98.212:3000`, dashboard "DPB - Unidade 3" |
