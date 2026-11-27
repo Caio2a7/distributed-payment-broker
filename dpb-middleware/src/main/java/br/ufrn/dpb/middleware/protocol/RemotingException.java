@@ -5,10 +5,6 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeoutException;
 
-/**
- * Remoting Error: separa erros de infraestrutura (UNAVAILABLE) e de requisicao
- * (BAD_REQUEST, NOT_FOUND) dos erros lancados pelo proprio objeto remoto (APPLICATION).
- */
 public class RemotingException extends RuntimeException {
     public enum Kind {
         BAD_REQUEST(400),

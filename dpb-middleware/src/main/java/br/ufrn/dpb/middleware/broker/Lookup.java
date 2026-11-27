@@ -11,11 +11,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 
-/**
- * Lookup com Leasing: Object Id -> referencias absolutas dos nos que o hospedam.
- * Cada registro tem um lease renovado pelos HEARTBEATs do no; lease vencido = no removido.
- * Com varias referencias para o mesmo id, resolve() faz round robin.
- */
 public class Lookup {
     private static final Logger LOGGER = Logger.getLogger(Lookup.class.getName());
 
@@ -71,7 +66,6 @@ public class Lookup {
         return live.get(Math.floorMod(next.getAndIncrement(), live.size())).connection;
     }
 
-    /** Remove leases vencidos e fecha a conexao do no (ele reconecta e se registra de novo). */
     public void sweep() {
         long now = System.currentTimeMillis();
         List<Connection> expired = new ArrayList<>();

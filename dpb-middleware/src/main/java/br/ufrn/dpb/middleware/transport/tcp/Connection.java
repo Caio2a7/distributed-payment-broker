@@ -17,12 +17,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 
-/**
- * Conexao TCP bidirecional e multiplexada sobre um SingleSocketChannel.
- * Uma thread le o socket: REQUEST/ONEWAY/SYNC/REGISTER/HEARTBEAT vao para o Broker (lado servidor);
- * RESPONSE/ERROR/ACKs completam a requisicao pendente com o mesmo requestId (lado cliente).
- * Os dois lados podem ter ids iguais sem conflito: cada um so guarda em 'pending' os ids que gerou.
- */
 public class Connection implements Closeable {
     private static final Logger LOGGER = Logger.getLogger(Connection.class.getName());
     public static final long TIMEOUT_MS = 5_000;
@@ -53,7 +47,6 @@ public class Connection implements Closeable {
         return !closed.get();
     }
 
-    /** Lado cliente: envia uma invocacao a este peer conforme o modo. */
     public CompletableFuture<byte[]> call(Invocation inv, Broker.Mode mode) {
         byte[] payload = Marshaller.encodeInvocation(inv);
         if (mode == Broker.Mode.ONEWAY) {
@@ -69,7 +62,6 @@ public class Connection implements Closeable {
         });
     }
 
-    /** Envia e aguarda a resposta correlacionada pelo requestId (com timeout). */
     public CompletableFuture<Message> request(Message.Type type, byte[] payload) {
         int id = ids.incrementAndGet();
         CompletableFuture<Message> future = new CompletableFuture<>();

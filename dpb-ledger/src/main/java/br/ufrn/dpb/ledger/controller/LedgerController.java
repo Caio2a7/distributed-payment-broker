@@ -8,7 +8,6 @@ import br.ufrn.dpb.middleware.annotation.RemoteObject;
 
 import java.util.List;
 
-/** Objeto remoto "ledger": STATIC (uma instancia, criada no primeiro uso), executado na Singular Update Queue. */
 @RemoteObject(id = "ledger", lifecycle = RemoteObject.Lifecycle.STATIC)
 public class LedgerController {
     private final LedgerService ledgerService;
@@ -27,7 +26,6 @@ public class LedgerController {
         return ledgerService.refund(mid, amount);
     }
 
-    /** Extrato: os ultimos "limit" lancamentos (credito e estorno) do lojista. */
     @MethodMapping(method = MethodMapping.HttpMethod.GET, path = "statement")
     public List<StatementEntry> statement(@Param(name = "mid") String mid, @Param(name = "limit") int limit) {
         return ledgerService.getStatement(mid, limit);

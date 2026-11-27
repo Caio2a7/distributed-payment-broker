@@ -23,11 +23,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.function.Supplier;
 
-/**
- * Invoker: recebe uma Invocation ja decodificada, acha o objeto pelo Object Id e o metodo
- * pela operacao (@MethodMapping.path), pede a instancia ao gerenciador de ciclo de vida,
- * desempacota os argumentos pela assinatura e chama o metodo via reflexao.
- */
 public class Invoker {
     private static final ThreadLocal<Invocation> CURRENT = new ThreadLocal<>();
 
@@ -40,7 +35,6 @@ public class Invoker {
         this.passivationDir = passivationDir;
     }
 
-    /** Invocacao em execucao nesta thread; usada para propagar o Invocation Context em chamadas aninhadas. */
     public static Optional<Invocation> current() {
         return Optional.ofNullable(CURRENT.get());
     }

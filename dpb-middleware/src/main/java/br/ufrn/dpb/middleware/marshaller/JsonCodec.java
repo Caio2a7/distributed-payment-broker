@@ -12,13 +12,11 @@ import java.lang.reflect.Parameter;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 
-/** Codificacao JSON por nome: cada parametro e lido pela chave de seu @Param. */
 public final class JsonCodec {
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
 
     private JsonCodec() {}
 
-    /** Junta o corpo JSON (objeto) com os parametros da query string; o corpo tem prioridade. */
     public static byte[] mergeArgs(byte[] body, String rawQuery) {
         JsonObject args = parseObject(body);
         if (rawQuery != null && !rawQuery.isEmpty()) {

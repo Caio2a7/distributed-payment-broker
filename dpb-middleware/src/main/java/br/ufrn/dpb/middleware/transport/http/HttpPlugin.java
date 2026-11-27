@@ -20,12 +20,6 @@ import java.util.concurrent.Executors;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
-/**
- * Plug-in HTTP/JSON: METODO /{objectId}/{operacao}, argumentos no corpo JSON e/ou na query string.
- * Cabecalhos: X-Client-Id e X-Trace-Id vao para o Invocation Context;
- * X-Invocation-Mode escolhe o modo: (ausente) sincrono, oneway, sync ou poll (resultado em GET /_poll/{id}).
- * GET /_lookup lista as referencias registradas.
- */
 public class HttpPlugin implements ServerRequestHandler {
     private static final Logger LOGGER = Logger.getLogger(HttpPlugin.class.getName());
     private static final int MAX_BODY = 64 * 1024;

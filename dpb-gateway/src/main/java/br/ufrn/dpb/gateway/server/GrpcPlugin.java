@@ -20,10 +20,6 @@ import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
 
-/**
- * Plug-in gRPC escrito fora do middleware: prova que novos protocolos entram sem mexer nele.
- * Stream bidirecional de bytes; cada item e uma mensagem binaria igual a do TCP/UDP.
- */
 public class GrpcPlugin implements ServerRequestHandler {
     private static final Logger LOGGER = Logger.getLogger(GrpcPlugin.class.getName());
     private final int port;
@@ -67,7 +63,6 @@ public class GrpcPlugin implements ServerRequestHandler {
         LOGGER.info(() -> "gRPC plug-in listening on port " + port);
     }
 
-    /** Fecha o stream de resposta so quando o cliente terminou e todas as respostas pendentes sairam. */
     private static final class Stream implements StreamObserver<byte[]> {
         private final Broker broker;
         private final StreamObserver<byte[]> responses;

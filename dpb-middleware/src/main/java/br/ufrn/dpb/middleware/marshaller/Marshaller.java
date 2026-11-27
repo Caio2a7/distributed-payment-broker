@@ -20,13 +20,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * Converte as estruturas do middleware em bytes:
- * frame  = [type 1][requestId 4][payloadLength 4][payload]
- * REQUEST/ONEWAY/SYNC payload = [objectId str][operation str][encoding 1][ctxCount 1]{[key str][value str]}[body]
- * ERROR payload = [kind 1][mensagem utf8]
- * REGISTER payload = [leaseMs 4][count 1]{[objectId str]}
- */
 public final class Marshaller {
     public record Registration(int leaseMs, List<String> objectIds) {}
 

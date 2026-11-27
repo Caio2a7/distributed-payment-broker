@@ -63,7 +63,6 @@ public class Merchant {
         statement.addLast(new StatementEntry(Instant.now().toString(), type, amount, newBalance));
     }
 
-    /** Ultimos lancamentos, do mais recente ao mais antigo. */
     public synchronized List<StatementEntry> getStatement(int limit) {
         return statement.reversed().stream().limit(limit).toList();
     }

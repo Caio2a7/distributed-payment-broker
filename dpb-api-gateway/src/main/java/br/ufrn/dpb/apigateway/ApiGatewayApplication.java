@@ -15,7 +15,7 @@ public class ApiGatewayApplication {
         SpringApplication.run(ApiGatewayApplication.class, args);
     }
 
-    /** Sem Spring Security nao ha usuario: cada IP de cliente ganha o proprio balde de tokens. */
+    // sem Spring Security nao ha usuario: cada IP ganha o proprio balde de tokens
     @Bean
     public KeyResolver keyResolver() {
         return exchange -> {

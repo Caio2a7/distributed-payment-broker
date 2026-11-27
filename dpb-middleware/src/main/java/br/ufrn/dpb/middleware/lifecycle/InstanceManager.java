@@ -20,7 +20,6 @@ import java.util.function.Supplier;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
-/** Decide qual instancia do servant atende cada invocacao (padroes de ciclo de vida). */
 public abstract class InstanceManager {
     private static final Logger LOGGER = Logger.getLogger(InstanceManager.class.getName());
 
@@ -28,7 +27,6 @@ public abstract class InstanceManager {
 
     public void release(Object instance, Map<String, String> context) {}
 
-    /** Chamado periodicamente pelo Broker para expirar leases. */
     public void sweep() {}
 
     public static InstanceManager of(String objectId, RemoteObject config, Supplier<?> factory, Path passivationDir) {
@@ -40,7 +38,6 @@ public abstract class InstanceManager {
         };
     }
 
-    /** Static Instance + Lazy Acquisition: uma unica instancia, criada so na primeira invocacao. */
     static final class Static extends InstanceManager {
         private final String objectId;
         private final Supplier<?> factory;
@@ -67,7 +64,6 @@ public abstract class InstanceManager {
         }
     }
 
-    /** Per-Request Instance: instancia nova a cada invocacao, descartada no fim. */
     static final class PerRequest extends InstanceManager {
         private final Supplier<?> factory;
 
@@ -81,7 +77,6 @@ public abstract class InstanceManager {
         }
     }
 
-    /** Pooling: ate 'size' instancias reaproveitadas; criadas sob demanda (lazy) e devolvidas ao fim. */
     static final class Pooled extends InstanceManager {
         private static final long WAIT_SECONDS = 5;
         private final String objectId;
@@ -125,11 +120,6 @@ public abstract class InstanceManager {
         }
     }
 
-    /**
-     * Client-Dependent Instance + Leasing + Passivation: uma instancia por cliente (context "client").
-     * Cada uso renova o lease; lease vencido e sem uso em andamento = instancia serializada em disco
-     * e retirada da memoria; a proxima chamada do mesmo cliente a reativa.
-     */
     static final class ClientDependent extends InstanceManager {
         private static final Pattern CLIENT_ID = Pattern.compile("[A-Za-z0-9_-]{1,64}");
         private static final ObjectInputFilter FILTER =
@@ -207,7 +197,7 @@ public abstract class InstanceManager {
             }
         }
 
-        /** Retorna null (remove da memoria) se salvou; mantem o lease se a escrita falhar, para nao perder estado. */
+        // mantem o lease se a escrita falhar, para nao perder estado
         private Lease passivate(String client, Lease lease) {
             Path file = file(client);
             try {

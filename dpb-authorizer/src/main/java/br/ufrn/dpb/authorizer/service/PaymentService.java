@@ -62,7 +62,6 @@ public class PaymentService {
         }
 
         try {
-            // chamada remota com cara de chamada local: o Client Proxy esconde Requestor, Marshaller e rede
             if (operation == Transaction.Operation.PAYMENT) {
                 ledger.credit(mid, liquidAmount);
             } else {
@@ -70,7 +69,6 @@ public class PaymentService {
             }
             transaction.setStatus(Transaction.Status.COMPLETED);
         } catch (RemotingException e) {
-            // regra de negocio recusada no ledger (ex.: saldo insuficiente) x falha de infraestrutura
             transaction.setStatus(e.kind() == RemotingException.Kind.APPLICATION
                 ? Transaction.Status.REJECTED : Transaction.Status.FAILED);
             LOGGER.warning(() -> "Ledger " + e.kind() + " for " + fingerprint + ": " + e.getMessage());

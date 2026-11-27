@@ -7,7 +7,6 @@ import br.ufrn.dpb.middleware.annotation.MethodMapping;
 import br.ufrn.dpb.middleware.annotation.Param;
 import br.ufrn.dpb.middleware.annotation.RemoteObject;
 
-/** Objeto remoto "payments": POOLED, o Invoker empresta uma instancia do pool por invocacao. */
 @RemoteObject(id = "payments", lifecycle = RemoteObject.Lifecycle.POOLED, poolSize = 32)
 public class PaymentController {
     private final PaymentService paymentService;

@@ -8,10 +8,6 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Objeto remoto "statement": CLIENT_DEPENDENT, uma instancia por cliente (contexto "client",
- * cabecalho X-Client-Id no HTTP). Sem uso por leaseMillis, o lease expira e a instancia e passivada em disco.
- */
 @RemoteObject(id = "statement", lifecycle = RemoteObject.Lifecycle.CLIENT_DEPENDENT, leaseMillis = 15_000)
 public class StatementController implements Serializable {
     private static final long serialVersionUID = 1L;

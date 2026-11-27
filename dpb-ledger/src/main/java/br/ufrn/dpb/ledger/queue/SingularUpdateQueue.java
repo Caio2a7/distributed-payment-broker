@@ -8,10 +8,6 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Logger;
 
-/**
- * Singular Update Queue (Joshi): uma unica thread aplica as atualizacoes em ordem, sem locks no modelo.
- * Exposta como Executor para o Broker rodar nela as invocacoes do objeto "ledger".
- */
 public class SingularUpdateQueue implements Executor, Closeable {
     private static final Logger LOGGER = Logger.getLogger(SingularUpdateQueue.class.getName());
 
@@ -35,7 +31,6 @@ public class SingularUpdateQueue implements Executor, Closeable {
         }
     }
 
-    /** Fila cheia vira RejectedExecutionException (o Broker responde UNAVAILABLE) em vez de descarte silencioso. */
     @Override
     public void execute(Runnable task) {
         if (!queue.offer(task)) {

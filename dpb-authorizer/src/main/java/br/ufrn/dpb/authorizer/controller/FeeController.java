@@ -7,7 +7,6 @@ import br.ufrn.dpb.middleware.annotation.MethodMapping;
 import br.ufrn.dpb.middleware.annotation.Param;
 import br.ufrn.dpb.middleware.annotation.RemoteObject;
 
-/** Objeto remoto "fees": PER_REQUEST, uma instancia nova a cada invocacao (sem estado). */
 @RemoteObject(id = "fees", lifecycle = RemoteObject.Lifecycle.PER_REQUEST)
 public class FeeController {
     private final PaymentService paymentService;
