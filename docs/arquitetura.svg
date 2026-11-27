@@ -12,13 +12,13 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 .rv { font-size: 13px; fill: #C62828; font-weight: 700; }
 </style>
 <rect width="1200" height="550" fill="#FFFFFF"/>
-<rect x="20" y="60" width="280" height="120" rx="14" fill="#FFF4E5" stroke="#FF9900" stroke-width="2.5"/>
-<image href="icones/lambda.svg" x="30" y="69" width="24" height="24"/>
-<text x="62" y="87" class="c" fill="#FF9900">Serverless</text>
-<rect x="40" y="102" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#FF9900" stroke-width="2.5"/>
-<image href="icones/lambda.svg" x="50" y="115.0" width="30" height="30"/>
-<text x="90" y="127.0" class="t">AWS Lambda</text>
-<text x="90" y="144.0" class="s">validação</text>
+<rect x="330" y="60" width="280" height="120" rx="14" fill="#FFF4E5" stroke="#FF9900" stroke-width="2.5"/>
+<image href="icones/lambda.svg" x="340" y="69" width="24" height="24"/>
+<text x="372" y="87" class="c" fill="#FF9900">Serverless</text>
+<rect x="350" y="102" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#FF9900" stroke-width="2.5"/>
+<image href="icones/lambda.svg" x="360" y="115.0" width="30" height="30"/>
+<text x="400" y="127.0" class="t">AWS Lambda</text>
+<text x="400" y="144.0" class="s">validação</text>
 <rect x="670" y="60" width="280" height="120" rx="14" fill="#F2F7FF" stroke="#1F6FEB" stroke-width="2.5"/>
 <image href="icones/ec2.svg" x="680" y="69" width="24" height="24"/>
 <text x="712" y="87" class="c" fill="#1F6FEB">EC2 api-gateway</text>
@@ -34,8 +34,7 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <image href="icones/graphql.svg" x="50" y="286.0" width="30" height="30"/>
 <text x="90" y="298.0" class="t">dpb-ai ×2</text>
 <text x="90" y="315.0" class="s">Spring AI · Bedrock</text>
-<circle cx="258" cy="262" r="18" fill="#232F3E" stroke="#01A88D" stroke-width="2.5"/>
-<image href="icones/bedrock.svg" x="245" y="249" width="26" height="26"/>
+<image href="icones/bedrock.png" x="242" y="246" width="32" height="32"/>
 <rect x="696" y="267" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
 <rect x="690" y="273" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
 <image href="icones/spring.svg" x="700" y="286.0" width="30" height="30"/>
@@ -87,9 +86,9 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <path d="M900,12 L900,100" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
 <text x="890" y="40" class="ra" text-anchor="end">cliente (HTTP)</text>
 <path d="M810,158 L810,265" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<path d="M720,266 L720,193 L160,193 L160,160" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
-<image href="icones/resilience4j.png" x="345" y="202" width="18" height="18"/>
-<text x="368" y="216" class="rv">Retry + CB</text>
+<path d="M720,266 L720,193 L470,193 L470,160" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
+<image href="icones/resilience4j.png" x="520" y="202" width="18" height="18"/>
+<text x="543" y="216" class="rv">Retry + CB</text>
 <path d="M690,318 L278,318" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
 <image href="icones/resilience4j.png" x="345" y="331" width="18" height="18"/>
 <text x="368" y="345" class="rv">Retry + CB + RateLimiter + Bulkhead</text>
