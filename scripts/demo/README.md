@@ -10,10 +10,10 @@ Os scripts leem os IPs do `terraform output` (em `cloud/`) e entram por SSH com 
 | `04-fail-fast.sh` | 4. Config Server | Orchestrator apontando para um Config Server inexistente não sobe. |
 | `05-refresh.sh 4000` | 4. Config Server | Muda `dpb.max-amount`, faz push e chama `/actuator/refresh` nos dois orchestrators. Pagamento acima de R$ 40,00 volta 422. Depois rode `05-refresh.sh 5000000`. |
 | `06-vault.sh` | 8. Vault | Chaves de `secret/dpb-ai`, sem os valores, e o `dpb-ai` conectado ao Postgres com a senha lida do Vault. |
-| `07-jmeter.sh` | 9 a 12 | JMeter com interface (`jmeter/carga.jmx`): 8 usuários (acima de 5 e abaixo do Knee de 12), 8 req/s, 15 min. Summary Report com 0% de erro; a árvore "Erros" mostra só as falhas. |
+| `07-jmeter.sh` | 9 a 12 | JMeter com interface (`jmeter/carga.jmx`): 8 usuários (acima de 5 e abaixo do Knee de 12), 8 req/s, 15 min. Summary Report com 0% de erro, gráfico de requisições por segundo (verde sucesso, vermelho falha); a árvore "Erros" mostra só as falhas. |
 | `08-falhas.sh` | 9 a 12 | Liga o Chaos Monkey nos orchestrators e no `dpb-ai` e para as instâncias `dpb-orchestrator2` e `dpb-ai2`. Os erros sobem (cerca de 60%) e o CB `dpbAi` alterna entre ABERTO e MEIO ABERTO; o fallback mantém o score por regra local. |
 | `09-recuperar.sh` | 9 a 12 | Desliga o Chaos Monkey e religa as instâncias. Os erros caem a 0 e o `dpbAi` passa por MEIO ABERTO até FECHADO. |
-| `10-knee.sh` / `10-knee.py` | 12. Capacidade | JMeter com interface (`jmeter/knee.jmx`): degraus de 8 a 18 usuários, 60 s cada, uma linha por degrau no Summary Report. Levanta o rate limit do gateway antes e o restaura ao fechar o JMeter; depois calcula Knee e Usable Capacity a partir de `knee.jtl`. |
+| `10-knee.sh` | 12. Capacidade | JMeter com interface (`jmeter/knee.jmx`): um grupo sobe de 2 a 18 usuários, mais 2 a cada 40 s, com gráfico de requisições por segundo. No fim, o tearDown "Knee e Usable Capacity" agrupa as amostras por usuários ativos e mostra a tabela, o Knee e a Usable Capacity em "Resultado do Knee". Levanta o rate limit do gateway antes e o restaura ao fechar o JMeter. |
 
 Os scripts do JMeter repassam argumentos extras ao `jmeter` (ex.: `07-jmeter.sh -JTHREADS=10`; `-n` roda sem interface).
 
