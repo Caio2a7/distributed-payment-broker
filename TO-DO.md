@@ -210,7 +210,8 @@ Dificuldade vai de 1 (trivial) a 5 (pesada). "Slides" indica o material que voc�
   - Depende de: T11.
 - [ ] **T20. Vídeos curtos dos itens da arguição**, mais o roteiro de caos completo.
   - Depende de: tudo.
-- [ ] **T21. Quadro da arquitetura e roteiro dos 50 min.**
+- [x] **T21. Quadro da arquitetura e roteiro dos 50 min.**
+  - Feito: `docs/arquitetura.md` (diagrama Mermaid com as 3 EC2, Lambda e Bedrock; roteiro por item da arguição e roteiro de caos com os comandos).
   - Depende de: tudo.
 
 ### Dificuldade 4
@@ -235,7 +236,21 @@ Dificuldade vai de 1 (trivial) a 5 (pesada). "Slides" indica o material que voc�
   - Depende de: T24.
   - Slides: MCP.
   - Arguição: item 14.
-- [ ] **T26. Medir Knee e Usable Capacity na AWS.**
+- [x] **T26. Medir Knee e Usable Capacity na AWS.**
+  - Feito na AWS (04/12), `scripts/knee.sh` (degraus de 60 s, rate limit do gateway levantado só durante a medição) e `scripts/knee.py`:
+
+    | Usuários | Vazão (req/s) | Média (ms) | p95 (ms) | Erros |
+    |---|---|---|---|---|
+    | 8 | 58,8 | 135 | 239 | 0% |
+    | 10 | 74,8 | 133 | 188 | 0,88% (fingerprint repetido pelo próprio teste) |
+    | 12 | 92,2 | 129 | 235 | 0% |
+    | 14 | 93,3 | 148 | 325 | 0,04% |
+    | 16 | 139,0 | 114 | 142 | 45,9% (503) |
+    | 18 | 25,5 | 346 | 730 | 28,6% (503) |
+
+  - Knee: 12 usuários, cerca de 92 req/s (a vazão para de crescer e a latência sobe em 14). Usable Capacity: cerca de 93 req/s.
+  - Gargalo: a conta limita o Lambda a 10 execuções simultâneas. Acima disso ele devolve 429, o CB `validation` abre e o orchestrator responde 503 rápido. CloudWatch confirmou o pico de 10 e os throttles.
+  - A demo (6 usuários a 8 req/s) fica bem abaixo do Knee. O próprio rate limit do gateway (10 req/s por IP) já mantém um cliente abaixo dele.
   - Depende de: T19 e T27.
   - Slides: capacidade (os do trabalho 1 servem).
 - [x] **T28. Ensaiar o roteiro de caos completo** com o dashboard aberto.
