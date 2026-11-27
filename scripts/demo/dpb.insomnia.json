@@ -524,7 +524,7 @@
       "_type": "request_group",
       "parentId": "wrk_dpbunidade3",
       "name": "07 Chaos Monkey (tunel)",
-      "description": "Precisa do tunel aberto: scripts/demo/01-tunel.sh. Para abrir o CB dpbAi use scripts/demo/09-caos-ai.sh.",
+      "description": "Precisa do tunel aberto: scripts/demo/01-tunel.sh. Para abrir o CB dpbAi use scripts/demo/08-falhas.sh.",
       "metaSortKey": 7,
       "environment": {}
     },

@@ -86,23 +86,21 @@ Os IPs públicos mudam a cada `terraform apply`; veja `terraform output` em `clo
 | 24-26 | 8. Vault | `06-vault.sh`: chaves de `secret/dpb-ai` e o `dpb-ai` lendo a senha do Postgres por Spring Cloud Vault. |
 | 26-40 | 9 a 12. Resiliência | Roteiro de caos abaixo, com o Grafana (`http://INFRA:3000`, dashboard "DPB - Unidade 3") aberto. |
 | 40-47 | 13 e 14. Spring AI | Assistente: saldo, extrato e taxa (MCP próprio), PTAX (MCP de terceiro `fetch`), política de estorno (RAG), nome lembrado (memória). Pagamento acima de R$ 1.000 com `source: llm`. |
-| 47-50 | Capacidade | Knee em 12 usuários (cerca de 92 req/s), Usable Capacity cerca de 93 req/s; gargalo é a concorrência do Lambda (10). Tabela abaixo; scripts `scripts/demo/11-knee.sh` e `scripts/demo/11-knee.py`. |
+| 47-50 | Capacidade | Knee em 12 usuários (cerca de 92 req/s), Usable Capacity cerca de 93 req/s; gargalo é a concorrência do Lambda (10). Tabela abaixo; `scripts/demo/10-knee.sh`. |
 
 ### Roteiro de caos (itens 9 a 12)
 
 Scripts em `scripts/demo/` (detalhes no [README](../scripts/demo/README.md)), com o Grafana aberto.
 
-1. `07-jmeter.sh`: carga abaixo do Knee; 0% de 5xx e todos os circuit breakers FECHADOS.
-2. `08-caos-orchestrator.sh liga`: os erros 5xx sobem para cerca de 16%.
-3. `09-caos-ai.sh liga`: o `dpbAi` abre e os pagamentos acima de R$ 1.000 caem no fallback (`source: local`).
-4. `08-caos-orchestrator.sh desliga` e `09-caos-ai.sh desliga`: os erros caem a 0 e o `dpbAi` passa por MEIO ABERTO até FECHADO.
-5. `10-derrubar-instancia.sh`: o Eureka tira a instância, o gateway segue pela outra e o systemd a religa.
+1. `07-jmeter.sh`: 8 usuários, abaixo do Knee; Summary Report com 0% de erro e todos os circuit breakers FECHADOS.
+2. `08-falhas.sh`: Chaos Monkey nos orchestrators e no `dpb-ai`, e `dpb-orchestrator2` e `dpb-ai2` parados. Os erros sobem para cerca de 60% e o `dpbAi` alterna entre ABERTO e MEIO ABERTO, com fallback por regra local.
+3. `09-recuperar.sh`: caos desligado e instâncias religadas; os erros caem a 0 e o `dpbAi` passa por MEIO ABERTO até FECHADO.
 
 Antes de gravar, rode `02-preparar.sh` (zera a memória do chat e desliga o caos).
 
 ## Knee e Usable Capacity (AWS, 04/12)
 
-Degraus de 60 s com `scripts/demo/11-knee.sh` e análise com `scripts/demo/11-knee.py`; o rate limit do gateway foi levantado só durante a medição.
+Degraus de 60 s com `scripts/demo/10-knee.sh` (plano `jmeter/knee.jmx`, análise em `10-knee.py`); o rate limit do gateway sobe só durante a medição.
 
 | Usuários | Vazão (req/s) | Média (ms) | p95 (ms) | Erros |
 |---|---|---|---|---|

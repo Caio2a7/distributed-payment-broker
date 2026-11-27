@@ -1,19 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  Unidade 3: pagamentos em HTTP pelo dpb-api-gateway (POST /payments).
-  jmeter -n -t scripts/dpb-u3-load-test.jmx -JHOST=<ip da infra> -JTHREADS=6 -JDURATION=120 -l out.jtl -e -o relatorio
-  O gateway limita 10 req/s por IP (burst 20); o timer segura a carga em RPM (padrao 480 = 8 req/s).
-  Para medir Knee: suba RATE_LIMIT_REPLENISH/RATE_LIMIT_BURST no deploy e passe -JRPM alto, senao os 429 viram erro.
--->
 <jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
   <hashTree>
-    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="DPB U3 - pagamentos via API Gateway"/>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="DPB - carga para a demo de resiliencia"/>
     <hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Lojistas">
-        <stringProp name="ThreadGroup.num_threads">${__P(THREADS,6)}</stringProp>
+        <stringProp name="ThreadGroup.num_threads">${__P(THREADS,8)}</stringProp>
         <stringProp name="ThreadGroup.ramp_time">${__P(RAMP,6)}</stringProp>
         <boolProp name="ThreadGroup.scheduler">true</boolProp>
-        <stringProp name="ThreadGroup.duration">${__P(DURATION,120)}</stringProp>
+        <stringProp name="ThreadGroup.duration">${__P(DURATION,900)}</stringProp>
         <stringProp name="ThreadGroup.delay"></stringProp>
         <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
         <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
@@ -28,9 +22,7 @@
           <stringProp name="cacheKey">true</stringProp>
           <stringProp name="parameters"></stringProp>
           <stringProp name="filename"></stringProp>
-          <stringProp name="script">// O legado recusa (422) fingerprint repetido: mid + cartao + valor + parcelas.
-// Uma sequencia global gera combinacoes unicas; valor fica abaixo do limite da IA (R$ 1.000),
-// entao a carga mede o caminho por regra e nao gasta Bedrock.
+          <stringProp name="script">// O legado recusa (422) fingerprint repetido; valores abaixo de R$ 1.000 nao chamam o Bedrock.
 // shortcut: semente pelo relogio (200/s) repete combinacoes a cada ~8 h; com o legado no ar ha mais tempo, reinicie-o.
 def mids = ['100202604812345', '100202607965432', '100202608409160', '100202609745875', '100202603927547']
 def cards = ['4111111111111111', '5555555555554444', '4011780000000006', '6062820000000003', '378282246310005']
@@ -43,7 +35,6 @@ vars.put('card', cards[(int) (n % 5)])</stringProp>
         </JSR223PreProcessor>
         <hashTree/>
         <ConstantThroughputTimer guiclass="TestBeanGUI" testclass="ConstantThroughputTimer" testname="Abaixo do rate limit">
-          <!-- RPM somado entre as threads; o padrao (8 req/s) fica abaixo dos 10 req/s por IP do gateway -->
           <intProp name="calcMode">1</intProp>
           <stringProp name="throughput">${__P(RPM,480)}</stringProp>
         </ConstantThroughputTimer>
@@ -118,6 +109,38 @@ vars.put('card', cards[(int) (n % 5)])</stringProp>
               <threadCounts>true</threadCounts>
               <idleTime>true</idleTime>
               <connectTime>true</connectTime>
+            </value>
+          </objProp>
+          <stringProp name="filename"></stringProp>
+        </ResultCollector>
+        <hashTree/>
+        <ResultCollector guiclass="ViewResultsFullVisualizer" testclass="ResultCollector" testname="Erros (View Results Tree)">
+          <boolProp name="ResultCollector.error_logging">true</boolProp>
+          <objProp>
+            <name>saveConfig</name>
+            <value class="SampleSaveConfiguration">
+              <time>true</time>
+              <latency>true</latency>
+              <timestamp>true</timestamp>
+              <success>true</success>
+              <label>true</label>
+              <code>true</code>
+              <message>true</message>
+              <threadName>true</threadName>
+              <dataType>true</dataType>
+              <encoding>false</encoding>
+              <assertions>true</assertions>
+              <subresults>true</subresults>
+              <responseData>false</responseData>
+              <samplerData>false</samplerData>
+              <xml>false</xml>
+              <fieldNames>true</fieldNames>
+              <responseHeaders>false</responseHeaders>
+              <requestHeaders>false</requestHeaders>
+              <responseDataOnError>false</responseDataOnError>
+              <saveAssertionResultsFailureMessage>true</saveAssertionResultsFailureMessage>
+              <assertionsResultsToSave>0</assertionsResultsToSave>
+              <bytes>true</bytes>
             </value>
           </objProp>
           <stringProp name="filename"></stringProp>
