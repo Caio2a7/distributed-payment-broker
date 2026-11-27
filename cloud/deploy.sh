@@ -16,7 +16,6 @@ echo "[3/5] Coletando IPs"
 KEY="$CLOUD_DIR/dpb-key.pem"
 chmod 400 "$KEY"
 BROKER_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw broker_public_ip)
-BROKER_PRIV=$(terraform -chdir="$CLOUD_DIR" output -raw broker_private_ip)
 LEDGER_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw ledger_public_ip)
 AUTH_IPS=($(terraform -chdir="$CLOUD_DIR" output -json authorizer_public_ips | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+'))
 INFRA_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw infra_public_ip)
@@ -70,14 +69,6 @@ SERVICE
 }
 
 echo "[5/5] Realizando deploy"
-deploy_jar "$BROKER_PUB" "$ROOT_DIR/dpb-broker/target/dpb-broker-1.0.0.jar" "9090" "dpb-broker"
-sleep 2
-deploy_jar "$LEDGER_PUB" "$ROOT_DIR/dpb-ledger/target/dpb-ledger-1.0.0.jar" "$BROKER_PRIV 9090" "dpb-ledger"
-sleep 2
-for ip in "${AUTH_IPS[@]}"; do
-    deploy_jar "$ip" "$ROOT_DIR/dpb-authorizer/target/dpb-authorizer-1.0.0.jar" "$BROKER_PRIV 9090" "dpb-authorizer"
-done
-
 VAULT_TOKEN="${VAULT_TOKEN:-$(openssl rand -hex 16)}"
 DPB_DB_PASSWORD="${DPB_DB_PASSWORD:-$(openssl rand -hex 16)}"
 SSH=(ssh -i "$KEY" -o StrictHostKeyChecking=no -o LogLevel=ERROR)
@@ -129,6 +120,17 @@ deploy_jar "$INFRA_PUB" "$ROOT_DIR/dpb-eureka-server/target/dpb-eureka-server-1.
 deploy_jar "$INFRA_PUB" "$ROOT_DIR/dpb-eureka-server/target/dpb-eureka-server-1.0.0.jar" "--spring.profiles.active=server2" "dpb-eureka2"
 deploy_jar "$INFRA_PUB" "$ROOT_DIR/dpb-config-server/target/dpb-config-server-1.0.0.jar" "" "dpb-config-server"
 "${SSH[@]}" ec2-user@"$INFRA_PUB" "until curl -sf localhost:8888/actuator/health >/dev/null; do sleep 2; done"
+
+echo "[legado] broker, ledger e authorizers (config do Config Server, segredo do Vault)"
+for ip in "$BROKER_PUB" "$LEDGER_PUB" "${AUTH_IPS[@]}"; do put_env "$ip" "DPB_PROFILE=aws
+"; done
+deploy_jar "$BROKER_PUB" "$ROOT_DIR/dpb-broker/target/dpb-broker-1.0.0.jar" "" "dpb-broker"
+sleep 2
+deploy_jar "$LEDGER_PUB" "$ROOT_DIR/dpb-ledger/target/dpb-ledger-1.0.0.jar" "" "dpb-ledger"
+sleep 2
+for ip in "${AUTH_IPS[@]}"; do
+    deploy_jar "$ip" "$ROOT_DIR/dpb-authorizer/target/dpb-authorizer-1.0.0.jar" "" "dpb-authorizer"
+done
 
 echo "[gateway] Redis e API Gateway"
 put_env "$GATEWAY_PUB" "ZIPKIN_URL=http://$INFRA_PRIV:9411/api/v2/spans

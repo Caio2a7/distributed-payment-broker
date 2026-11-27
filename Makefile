@@ -16,8 +16,9 @@ build:
 $(JARS) $(SPRING_JARS):
 	mvn -q package -DskipTests
 
-run: $(JARS) stop
-	@mkdir -p $(RUN)
+run: $(JARS)
+	@curl -sf localhost:8888/actuator/health >/dev/null || { echo "Config Server fora do ar: rode make config (sobe Vault e Config Server)"; exit 1; }
+	@for m in broker ledger authorizer; do f=$(RUN)/$$m.pid; [ -f $$f ] || continue; p=$$(cat $$f); kill $$p 2>/dev/null; while kill -0 $$p 2>/dev/null; do sleep 0.2; done; rm -f $$f; done
 	@java -jar dpb-broker/target/dpb-broker-1.0.0.jar > $(RUN)/broker.log 2>&1 & echo $$! > $(RUN)/broker.pid
 	@sleep 2
 	@for m in ledger authorizer; do java -jar dpb-$$m/target/dpb-$$m-1.0.0.jar > $(RUN)/$$m.log 2>&1 & echo $$! > $(RUN)/$$m.pid; done
