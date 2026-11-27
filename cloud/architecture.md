@@ -81,7 +81,7 @@ Todas as instâncias utilizam **`t3.micro`** com virtualização HVM e sistema o
    * Implementado no `dpb-ledger`. O recebimento de rede enfileira as requisições em uma `BlockingQueue` concorrente e uma única thread dedicada processa as alterações de saldo de forma estritamente sequencial, eliminando qualquer condição de corrida no saldo das lojas.
 
 3. **Self-Registration & Service Discovery:**
-   * Ledger e Authorizers enviam `REGISTER` ao subir, com os Object Ids que hospedam e a duração do lease. O Broker os guarda no `Lookup` do middleware (ver `docs/middleware.md`).
+   * Ledger e Authorizers enviam `REGISTER` ao subir, com os Object Ids que hospedam e a duração do lease. O Broker os guarda no `Lookup` do middleware (ver `middleware.md`).
 
 4. **Heartbeat & Resiliência (Leasing):**
    * Cada nó envia `HEARTBEAT` a cada 3 segundos, renovando seu lease de 9 segundos. Lease vencido ou conexão caída removem o nó do `Lookup`.

@@ -34,7 +34,7 @@ make
 Equivale a `make build` ou `mvn clean package` (roda também os testes do middleware).
 
 Módulos:
-- `dpb-middleware`: o middleware (Broker, Invoker, Requestor, Lookup, plug-ins HTTP/TCP/UDP, ciclo de vida, interceptors). Detalhes, API HTTP e protocolo em [docs/middleware.md](docs/middleware.md). É embutido nos três JARs pelo `maven-shade-plugin`.
+- `dpb-middleware`: o middleware (Broker, Invoker, Requestor, Lookup, plug-ins HTTP/TCP/UDP, ciclo de vida, interceptors). Detalhes, API HTTP e protocolo em [middleware.md](middleware.md). É embutido nos três JARs pelo `maven-shade-plugin`.
 - `dpb-broker`: Broker central sem objetos próprios; plug-ins + Lookup (e o plug-in gRPC). Não é API Gateway: o único API Gateway é o `dpb-api-gateway` (unidade 3).
 - `dpb-authorizer`: objetos `payments` (pool) e `fees` (por requisição).
 - `dpb-ledger`: objetos `ledger` (estático, Singular Update Queue) e `statement` (por cliente, com passivação).
@@ -86,7 +86,7 @@ jmeter -t scripts/unidade2/dpb-load-test.jmx
 jmeter -n -t scripts/unidade2/dpb-metrics-test.jmx -Jthreads=20 -Jrampup=5 -Jloops=5 -l resultado.jtl
 ```
 
-- Chamadas HTTP diretas (exemplos completos em `docs/middleware.md`):
+- Chamadas HTTP diretas (exemplos completos em `middleware.md`):
 ```bash
 curl -X POST localhost:8080/payments/authorize -d '{"mid":"100202604812345","operation":"PAYMENT","cardNumber":"4111111111111111","expMonth":12,"expYear":2028,"amount":10000,"installments":1}'
 curl "localhost:8080/ledger/balance?mid=100202604812345"
@@ -103,7 +103,7 @@ python3 scripts/unidade2/pay.py -p grpc
 
 ## Unidade 3: microsserviços Spring
 
-Serviços em volta do legado (12 fatores em [docs/doze-fatores.md](docs/doze-fatores.md), quadro e roteiro em [docs/arquitetura.md](docs/arquitetura.md)):
+Serviços em volta do legado (12 fatores em [docs/doze-fatores.md](docs/doze-fatores.md), quadro e roteiro em [arquitetura.md](arquitetura.md)):
 
 | Serviço | Porta | Papel |
 |---|---|---|
