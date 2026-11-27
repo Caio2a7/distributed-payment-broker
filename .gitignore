@@ -32,7 +32,6 @@ jmeter.log
 *.png
 *.pdf
 *.docx
-tabelas_para_word.html
 
 # Python
 __pycache__/
@@ -62,4 +61,3 @@ dependency-reduced-pom.xml
 
 # Execucao local (make run)
 .run/
-knee/
