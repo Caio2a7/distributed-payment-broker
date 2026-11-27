@@ -16,7 +16,6 @@ public class AiApplication {
         SpringApplication.run(AiApplication.class, args);
     }
 
-    /** Janela de 10 mensagens, como nos slides de memoria; o repositorio e o JDBC (Postgres). */
     @Bean
     ChatMemory chatMemory(ChatMemoryRepository chatMemoryRepository) {
         return MessageWindowChatMemory.builder().chatMemoryRepository(chatMemoryRepository).maxMessages(10).build();

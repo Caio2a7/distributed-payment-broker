@@ -13,7 +13,6 @@ import java.net.SocketAddress;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
 
-/** Plug-in UDP binario: um datagrama = uma mensagem (sem prefixo de tamanho); a resposta volta ao remetente. */
 public class UdpPlugin implements ServerRequestHandler {
     private static final Logger LOGGER = Logger.getLogger(UdpPlugin.class.getName());
     private static final int MAX_DATAGRAM = 8192;

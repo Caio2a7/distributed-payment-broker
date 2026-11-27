@@ -19,12 +19,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Codificacao binaria guiada pela assinatura do metodo: nenhum nome ou tag vai para a rede,
- * os tipos dos parametros (ou do retorno) dizem como ler cada campo.
- * String = [len u8][utf8], int = 4 B, long = 8 B, enum = ordinal 1 B,
- * record = componentes em ordem, List = [size int][elementos]. Big-endian.
- */
 public final class BinaryCodec {
     private static final int MAX_LIST = 65_536;
 

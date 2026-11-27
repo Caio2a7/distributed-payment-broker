@@ -4,7 +4,6 @@ import br.ufrn.dpb.middleware.protocol.RemotingException;
 
 import java.util.concurrent.CompletableFuture;
 
-/** Poll Object: devolvido na hora; o cliente consulta depois se o resultado ja chegou. */
 public final class PollObject<T> {
     private final CompletableFuture<T> future;
 
@@ -16,7 +15,6 @@ public final class PollObject<T> {
         return future.isDone();
     }
 
-    /** Bloqueia se ainda nao chegou; lanca RemotingException se a invocacao falhou. */
     public T getResult() {
         try {
             return future.join();

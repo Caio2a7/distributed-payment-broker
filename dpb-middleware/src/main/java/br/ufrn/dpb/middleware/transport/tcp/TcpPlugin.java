@@ -9,7 +9,6 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.logging.Logger;
 
-/** Plug-in TCP binario: cada socket aceito vira uma Connection (clientes e nos usam a mesma porta). */
 public class TcpPlugin implements ServerRequestHandler {
     private static final Logger LOGGER = Logger.getLogger(TcpPlugin.class.getName());
     private final int port;

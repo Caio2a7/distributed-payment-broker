@@ -11,10 +11,6 @@ import java.io.IOException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/**
- * O gateway nao hospeda objetos: e um Broker com quatro Protocol Plug-Ins e o Lookup.
- * Toda invocacao recebida e encaminhada ao no que registrou o Object Id.
- */
 public class Main {
     public static void main(String[] args) throws IOException {
         System.setProperty("java.util.logging.SimpleFormatter.format",

@@ -8,7 +8,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 
-/** Garante um traceId no Invocation Context (propagado entre nos) e registra destino, resultado e duracao. */
 public class LoggingInterceptor implements InvocationInterceptor {
     private static final Logger LOGGER = Logger.getLogger(LoggingInterceptor.class.getName());
 

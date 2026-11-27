@@ -27,12 +27,6 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 
-/**
- * Broker: ponto central do middleware. Os plug-ins entregam Invocations neutras a dispatch(),
- * que passa pelos interceptors e decide o destino: objeto local (Invoker) ou remoto
- * (Lookup no gateway, ou a conexao upstream num no). Tambem atende o protocolo de controle
- * binario (REGISTER, HEARTBEAT) e mantem a varredura de leases.
- */
 public class Broker implements Closeable {
     private static final Logger LOGGER = Logger.getLogger(Broker.class.getName());
     private static final int LEASE_MS = 9_000;
@@ -70,7 +64,6 @@ public class Broker implements Closeable {
         register(type, factory, workers);
     }
 
-    /** Registra um objeto remoto cujas invocacoes rodam no executor dado (ex.: uma Singular Update Queue). */
     public <T> void register(Class<T> type, Supplier<? extends T> factory, Executor executor) {
         invoker.register(type, factory, executor);
     }
@@ -149,11 +142,9 @@ public class Broker implements Closeable {
                 }
             });
         }
-        // ONEWAY e SYNC: confirmados assim que a invocacao foi aceita pelo executor do objeto
         return CompletableFuture.completedFuture(EMPTY);
     }
 
-    /** Entrada do protocolo binario, comum a TCP, UDP e gRPC. 'from' e a conexao TCP ou null. */
     public void handle(Message message, Consumer<Message> reply, Connection from) {
         int id = message.getRequestId();
         switch (message.getType()) {
@@ -197,10 +188,6 @@ public class Broker implements Closeable {
         }
     }
 
-    /**
-     * Lado no: conecta ao gateway, registra os Object Ids hospedados (Lookup) e renova o lease
-     * com HEARTBEATs a cada LEASE_MS/3. Se cair, reconecta. Thread nao-daemon: mantem a JVM viva.
-     */
     public void connect(String host, int port) {
         Thread thread = new Thread(() -> connectLoop(host, port), "dpb-upstream");
         thread.start();

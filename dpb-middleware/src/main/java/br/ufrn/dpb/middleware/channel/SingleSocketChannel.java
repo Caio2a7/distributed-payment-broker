@@ -10,7 +10,6 @@ import java.io.IOException;
 import java.net.Socket;
 import java.util.concurrent.locks.ReentrantLock;
 
-/** Single-Socket Channel (Joshi): um socket por par de nos, frames [len 4][mensagem]. */
 public class SingleSocketChannel implements Closeable {
     private static final int MAX_FRAME = 65536;
     private final Socket socket;
