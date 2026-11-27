@@ -2,13 +2,16 @@ package br.ufrn.dpb.ledger.controller;
 
 import br.ufrn.dpb.ledger.model.StatementEntry;
 import br.ufrn.dpb.ledger.service.LedgerService;
+import br.ufrn.dpb.middleware.annotation.Header;
 import br.ufrn.dpb.middleware.annotation.MethodMapping;
 import br.ufrn.dpb.middleware.annotation.Param;
 import br.ufrn.dpb.middleware.annotation.RemoteObject;
+import br.ufrn.dpb.middleware.annotation.Static;
 
 import java.util.List;
 
-@RemoteObject(id = "ledger", lifecycle = RemoteObject.Lifecycle.STATIC)
+@RemoteObject(id = "ledger")
+@Static
 public class LedgerController {
     private final LedgerService ledgerService;
 
@@ -27,12 +30,12 @@ public class LedgerController {
     }
 
     @MethodMapping(method = MethodMapping.HttpMethod.GET, path = "statement")
-    public List<StatementEntry> statement(@Param(name = "mid") String mid, @Param(name = "limit") int limit) {
+    public List<StatementEntry> statement(@Header(name = "X-Merchant-Id") String mid, @Param(name = "limit") int limit) {
         return ledgerService.getStatement(mid, limit);
     }
 
     @MethodMapping(method = MethodMapping.HttpMethod.GET, path = "balance")
-    public long balance(@Param(name = "mid") String mid) {
+    public long balance(@Header(name = "X-Merchant-Id") String mid) {
         return ledgerService.getBalance(mid);
     }
 }

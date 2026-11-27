@@ -5,9 +5,13 @@ import br.ufrn.dpb.authorizer.model.Transaction;
 import br.ufrn.dpb.authorizer.service.PaymentService;
 import br.ufrn.dpb.middleware.annotation.MethodMapping;
 import br.ufrn.dpb.middleware.annotation.Param;
+import br.ufrn.dpb.middleware.annotation.PerRequest;
+import br.ufrn.dpb.middleware.annotation.Pooled;
 import br.ufrn.dpb.middleware.annotation.RemoteObject;
 
-@RemoteObject(id = "payments", lifecycle = RemoteObject.Lifecycle.POOLED, poolSize = 32)
+@RemoteObject(id = "payments")
+@PerRequest
+@Pooled(size = 32)
 public class PaymentController {
     private final PaymentService paymentService;
 

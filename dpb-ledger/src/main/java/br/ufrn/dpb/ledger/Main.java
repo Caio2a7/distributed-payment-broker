@@ -7,21 +7,14 @@ import br.ufrn.dpb.ledger.queue.SingularUpdateQueue;
 import br.ufrn.dpb.ledger.repository.InMemoryMerchantRepository;
 import br.ufrn.dpb.ledger.repository.MerchantRepository;
 import br.ufrn.dpb.ledger.service.LedgerService;
-import br.ufrn.dpb.middleware.broker.Broker;
+import br.ufrn.dpb.middleware.DpbApplication;
 import br.ufrn.dpb.middleware.interceptor.LoggingInterceptor;
 
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import java.io.IOException;
 
 public class Main {
-    public static void main(String[] args) {
-        String brokerHost = args.length > 0 ? args[0] : System.getenv().getOrDefault("BROKER_HOST", "localhost");
-        int brokerPort = args.length > 1 ? Integer.parseInt(args[1]) : Integer.parseInt(System.getenv().getOrDefault("BROKER_PORT", "9090"));
-
-        System.setProperty("java.util.logging.SimpleFormatter.format",
-            "%1$tT.%1$tL [\u001B[34mLEDGER\u001B[0m] [\u001B[34m%4$s\u001B[0m] %3$s - %5$s%6$s%n");
-        Logger.getLogger("").setLevel(Level.INFO);
-
+    public static void main(String[] args) throws IOException {
+        DpbApplication app = DpbApplication.create("LEDGER", 34).interceptor(new LoggingInterceptor());
         MerchantRepository merchantRepository = new InMemoryMerchantRepository();
         merchantRepository.save(new Merchant("100202604812345", "O Boticário", "77388007000157", 50_000_000L));
         merchantRepository.save(new Merchant("100202607965432", "Cacau Show", "04770521000144", 25_000_000L));
@@ -33,15 +26,9 @@ public class Main {
         SingularUpdateQueue updateQueue = new SingularUpdateQueue();
         updateQueue.start();
 
-        Broker broker = new Broker();
-        broker.addInterceptor(new LoggingInterceptor());
-        broker.register(LedgerController.class, () -> new LedgerController(ledgerService), updateQueue);
-        broker.register(StatementController.class, StatementController::new);
-        broker.connect(brokerHost, brokerPort);
-
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            broker.close();
-            updateQueue.close();
-        }));
+        app.register(LedgerController.class, () -> new LedgerController(ledgerService), updateQueue)
+            .register(StatementController.class, StatementController::new)
+            .onShutdown(updateQueue::close)
+            .run(args);
     }
 }

@@ -1,5 +1,6 @@
 package br.ufrn.dpb.ledger.controller;
 
+import br.ufrn.dpb.middleware.annotation.ClientDependent;
 import br.ufrn.dpb.middleware.annotation.MethodMapping;
 import br.ufrn.dpb.middleware.annotation.Param;
 import br.ufrn.dpb.middleware.annotation.RemoteObject;
@@ -8,7 +9,8 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-@RemoteObject(id = "statement", lifecycle = RemoteObject.Lifecycle.CLIENT_DEPENDENT, leaseMillis = 15_000)
+@RemoteObject(id = "statement")
+@ClientDependent(leaseMillis = 15_000)
 public class StatementController implements Serializable {
     private static final long serialVersionUID = 1L;
     private static final int MAX_ENTRIES = 100;

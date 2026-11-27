@@ -5,30 +5,19 @@ import br.ufrn.dpb.authorizer.controller.FeeController;
 import br.ufrn.dpb.authorizer.controller.PaymentController;
 import br.ufrn.dpb.authorizer.repository.InMemoryTransactionRepository;
 import br.ufrn.dpb.authorizer.service.PaymentService;
-import br.ufrn.dpb.middleware.broker.Broker;
+import br.ufrn.dpb.middleware.DpbApplication;
 import br.ufrn.dpb.middleware.interceptor.LoggingInterceptor;
 
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import java.io.IOException;
 
 public class Main {
-    public static void main(String[] args) {
-        String brokerHost = args.length > 0 ? args[0] : System.getenv().getOrDefault("BROKER_HOST", "localhost");
-        int brokerPort = args.length > 1 ? Integer.parseInt(args[1]) : Integer.parseInt(System.getenv().getOrDefault("BROKER_PORT", "9090"));
+    public static void main(String[] args) throws IOException {
+        DpbApplication app = DpbApplication.create("AUTHORIZER", 32).interceptor(new LoggingInterceptor());
         String hmacSecret = "chave-secreta-broker-ufrn-2026";
-
-        System.setProperty("java.util.logging.SimpleFormatter.format",
-            "%1$tT.%1$tL [\u001B[32mAUTHORIZER\u001B[0m] [\u001B[32m%4$s\u001B[0m] %3$s - %5$s%6$s%n");
-        Logger.getLogger("").setLevel(Level.INFO);
-
-        Broker broker = new Broker();
-        broker.addInterceptor(new LoggingInterceptor());
         PaymentService paymentService = new PaymentService(new InMemoryTransactionRepository(), hmacSecret,
-            broker.requestor().proxy(LedgerClient.class), broker.requestor());
-        broker.register(PaymentController.class, () -> new PaymentController(paymentService));
-        broker.register(FeeController.class, () -> new FeeController(paymentService));
-        broker.connect(brokerHost, brokerPort);
-
-        Runtime.getRuntime().addShutdownHook(new Thread(broker::close));
+            app.requestor().proxy(LedgerClient.class), app.requestor());
+        app.register(PaymentController.class, () -> new PaymentController(paymentService))
+            .register(FeeController.class, () -> new FeeController(paymentService))
+            .run(args);
     }
 }
