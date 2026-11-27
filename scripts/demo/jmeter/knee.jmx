@@ -104,14 +104,15 @@ vars.put('card', cards[(int) (n % 5)])</stringProp>
           <stringProp name="cacheKey">true</stringProp>
           <stringProp name="parameters"></stringProp>
           <stringProp name="filename"></stringProp>
-          <stringProp name="script">// agrupa por usuarios ativos e descarta os 10 s iniciais de cada degrau (transicoes ficam de fora)
+          <stringProp name="script">// agrupa por usuarios ativos; cada degrau dura 40 s e so conta de 10 a 40 s (transicao e fim do teste ficam de fora)
+long passo = 40000, aquece = 10000
 def amostras = props.remove('kneeAmostras') ?: [:]
 def degraus = amostras.keySet().sort().collect { n -&gt;
     def a = amostras[n].toList()
-    long t0 = a.collect { it[0] }.min() + 10000
-    a = a.findAll { it[0] &gt;= t0 }
+    long t0 = a.collect { it[0] }.min() + aquece
+    a = a.findAll { it[0] &gt;= t0 &amp;&amp; it[0] &lt; t0 + passo - aquece }
     if (!a) return null
-    double dur = (a.collect { it[0] + it[1] }.max() - t0) / 1000d
+    double dur = (passo - aquece) / 1000d
     def lat = a.collect { it[1] }.sort()
     double x = a.size() / dur, r = lat.sum() / (double) lat.size()
     [n: n, x: x, r: r, p95: lat[(int) (0.95 * lat.size()) - 1], erro: 100d * a.count { it[2] == 0 } / a.size(), pot: 1000 * x / r]
