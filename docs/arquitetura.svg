@@ -1,149 +1,88 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="775" viewBox="0 0 1600 775">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="550" viewBox="0 0 1200 550">
 <defs>
-<filter id="sombra" x="-5%" y="-5%" width="110%" height="125%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.15"/></filter>
 <marker id="m-azul" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1F4E99"/></marker>
 <marker id="m-verm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#E5484D"/></marker>
-<marker id="m-cinza" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8C959F"/></marker>
 </defs>
 <style>
 text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 .t { font-size: 15px; font-weight: 700; fill: #1F2328; }
 .s { font-size: 12.5px; fill: #57606A; }
-.c { font-weight: 700; }
-.r { font-size: 12.5px; fill: #1F4E99; font-style: italic; }
-.rv { font-size: 12.5px; fill: #C62828; font-weight: 700; }
+.c { font-size: 16px; font-weight: 700; }
+.ra { font-size: 13px; fill: #1F4E99; font-style: italic; }
+.rv { font-size: 13px; fill: #C62828; font-weight: 700; }
 </style>
-<rect width="1600" height="775" fill="#FFFFFF"/>
-<rect x="195" y="15" width="1390" height="745" rx="14" fill="#FFFCF7" stroke="#FF9900" stroke-width="2.5"/>
-<image href="icones/aws.svg" x="205" y="24" width="26" height="26"/>
-<text x="239" y="43" class="c" font-size="18" fill="#FF9900">AWS us-east-1</text>
-<rect x="215" y="60" width="1350" height="200" rx="14" fill="#F2F7FF" stroke="#1F6FEB" stroke-width="2.5"/>
-<image href="icones/ec2.svg" x="225" y="69" width="26" height="26"/>
-<text x="259" y="88" class="c" font-size="17" fill="#1F6FEB">EC2 infra</text>
-<rect x="235" y="105" width="210" height="64" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/spring.svg" x="245" y="121.0" width="32" height="32"/>
-<text x="287" y="134.0" class="t">API Gateway</text>
-<text x="287" y="151.0" class="s">Spring Cloud Gateway</text>
-<rect x="485" y="105" width="170" height="64" rx="10" fill="#FFFFFF" stroke="#DC382D" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/redis.svg" x="495" y="121.0" width="32" height="32"/>
-<text x="537" y="134.0" class="t">Redis</text>
-<text x="537" y="151.0" class="s">rate limit</text>
-<rect x="690" y="75" width="488" height="175" rx="14" fill="#FFFFFF" stroke="#1F6FEB" stroke-width="2.5" stroke-dasharray="7 5"/>
-<text x="704" y="103" class="c" font-size="14" fill="#1F6FEB">Plataforma</text>
-<rect x="702" y="105" width="148" height="56" rx="10" fill="#FFFFFF" stroke="#E50914" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/eureka.png" x="712" y="117.0" width="32" height="32"/>
-<text x="754" y="130.0" class="t">Eureka</text>
-<text x="754" y="147.0" class="s">discovery</text>
-<rect x="860" y="105" width="148" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/spring.svg" x="870" y="117.0" width="32" height="32"/>
-<text x="912" y="130.0" class="t">Config</text>
-<text x="912" y="147.0" class="s">Git (GitHub)</text>
-<rect x="1018" y="105" width="148" height="56" rx="10" fill="#FFFFFF" stroke="#7B61FF" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/zipkin.svg" x="1028" y="117.0" width="32" height="32"/>
-<text x="1070" y="130.0" class="t">Zipkin</text>
-<text x="1070" y="147.0" class="s">tracing</text>
-<rect x="702" y="178" width="148" height="56" rx="10" fill="#FFFFFF" stroke="#E6522C" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/prometheus.svg" x="712" y="190.0" width="32" height="32"/>
-<text x="754" y="203.0" class="t">Prometheus</text>
-<text x="754" y="220.0" class="s">métricas</text>
-<rect x="860" y="178" width="148" height="56" rx="10" fill="#FFFFFF" stroke="#F46800" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/grafana.svg" x="870" y="190.0" width="32" height="32"/>
-<text x="912" y="203.0" class="t">Grafana</text>
-<text x="912" y="220.0" class="s">dashboards</text>
-<rect x="1195" y="105" width="200" height="64" rx="10" fill="#FFFFFF" stroke="#336791" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/postgresql.svg" x="1205" y="121.0" width="32" height="32"/>
-<text x="1247" y="126.0" class="t">PostgreSQL</text>
-<text x="1247" y="143.0" class="s">pgvector · vector store</text>
-<text x="1247" y="160.0" class="s">chat memory</text>
-<rect x="1410" y="105" width="140" height="64" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/vault.svg" x="1420" y="121.0" width="32" height="32"/>
-<text x="1462" y="134.0" class="t">Vault</text>
-<text x="1462" y="151.0" class="s">segredos</text>
-<rect x="215" y="300" width="1350" height="250" rx="14" fill="#F3FBF5" stroke="#2DA44E" stroke-width="2.5"/>
-<image href="icones/ec2.svg" x="225" y="309" width="26" height="26"/>
-<text x="259" y="328" class="c" font-size="17" fill="#2DA44E">EC2 apps</text>
-<rect x="235" y="340" width="210" height="64" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/spring.svg" x="245" y="356.0" width="32" height="32"/>
-<text x="287" y="369.0" class="t">Orchestrator ×2</text>
-<text x="287" y="386.0" class="s">orquestra o pagamento</text>
-<rect x="495" y="326" width="240" height="92" rx="10" fill="#FFF5F5" stroke="#E5484D" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/resilience4j.png" x="505" y="356.0" width="32" height="32"/>
-<text x="547" y="361.0" class="t">Resilience4j</text>
-<text x="547" y="378.0" class="s">Retry · CircuitBreaker</text>
-<text x="547" y="395.0" class="s">RateLimiter · Bulkhead</text>
-<rect x="1180" y="340" width="210" height="64" rx="10" fill="#FFFFFF" stroke="#E10098" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/graphql.svg" x="1190" y="356.0" width="32" height="32"/>
-<text x="1232" y="369.0" class="t">dpb-ai ×2</text>
-<text x="1232" y="386.0" class="s">Spring AI · GraphQL</text>
-<rect x="1180" y="460" width="210" height="64" rx="10" fill="#FFFFFF" stroke="#24292F" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/mcp.svg" x="1190" y="476.0" width="32" height="32"/>
-<text x="1232" y="489.0" class="t">MCP Server</text>
-<text x="1232" y="506.0" class="s">saldo · extrato · taxa</text>
-<rect x="485" y="600" width="260" height="125" rx="14" fill="#FFF4E5" stroke="#FF9900" stroke-width="2.5"/>
-<text x="499" y="628" class="c" font-size="17" fill="#FF9900">Serverless</text>
-<rect x="500" y="645" width="230" height="64" rx="10" fill="#FFFFFF" stroke="#FF9900" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/lambda.svg" x="510" y="661.0" width="32" height="32"/>
-<text x="552" y="674.0" class="t">AWS Lambda</text>
-<text x="552" y="691.0" class="s">dpb-validation</text>
-<rect x="800" y="600" width="586" height="145" rx="14" fill="#F8F5FF" stroke="#8250DF" stroke-width="2.5"/>
-<image href="icones/ec2.svg" x="810" y="609" width="26" height="26"/>
-<text x="844" y="628" class="c" font-size="17" fill="#8250DF">EC2 legado (unidade 2)</text>
-<rect x="815" y="655" width="190" height="64" rx="10" fill="#FFFFFF" stroke="#8250DF" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/java.svg" x="825" y="671.0" width="32" height="32"/>
-<text x="867" y="684.0" class="t">Gateway</text>
-<text x="867" y="701.0" class="s">HTTP·TCP·UDP·gRPC</text>
-<rect x="1028" y="655" width="160" height="64" rx="10" fill="#FFFFFF" stroke="#8250DF" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/java.svg" x="1038" y="671.0" width="32" height="32"/>
-<text x="1080" y="684.0" class="t">Authorizer</text>
-<text x="1080" y="701.0" class="s">valida e MDR</text>
-<rect x="1211" y="655" width="160" height="64" rx="10" fill="#FFFFFF" stroke="#8250DF" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/java.svg" x="1221" y="671.0" width="32" height="32"/>
-<text x="1263" y="684.0" class="t">Ledger</text>
-<text x="1263" y="701.0" class="s">saldo e extrato</text>
-<rect x="1400" y="645" width="165" height="64" rx="10" fill="#FFFFFF" stroke="#01A88D" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/bedrock.svg" x="1410" y="661.0" width="32" height="32"/>
-<text x="1452" y="674.0" class="t">Bedrock</text>
-<text x="1452" y="691.0" class="s">Nova 2 · Titan</text>
-<rect x="15" y="105" width="170" height="64" rx="10" fill="#FFFFFF" stroke="#D22128" stroke-width="2.5" filter="url(#sombra)"/>
-<image href="icones/jmeter.svg" x="25" y="121.0" width="32" height="32"/>
-<text x="67" y="134.0" class="t">Cliente</text>
-<text x="67" y="151.0" class="s">JMeter · Insomnia</text>
-<path d="M185,137 L233,137" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<text x="191" y="128" class="r" text-anchor="start">HTTP</text>
-<path d="M445,137 L483,137" fill="none" stroke="#8C959F" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#m-cinza)"/>
-<path d="M400,169 L400,338" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<text x="410" y="284" class="r" text-anchor="start">lb://dpb-orchestrator</text>
-<path d="M934,250 L934,298" fill="none" stroke="#8C959F" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#m-cinza)"/>
-<text x="944" y="280" class="r" text-anchor="start">registro · config · métricas · traces</text>
-<path d="M445,372 L493,372" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<path d="M735,372 L1178,372" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
-<text x="956" y="362" class="rv" text-anchor="middle">risco: Retry + CB + RateLimiter + Bulkhead</text>
-<path d="M735,400 L775,400 L775,687 L813,687" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
-<text x="785" y="470" class="rv" text-anchor="start">autorização</text>
-<text x="785" y="485" class="rv" text-anchor="start">CB + Bulkhead</text>
-<path d="M615,418 L615,643" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
-<text x="625" y="470" class="rv" text-anchor="start">validação</text>
-<text x="625" y="485" class="rv" text-anchor="start">Retry + CB</text>
-<path d="M1285,340 L1285,171" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<text x="1275" y="290" class="r" text-anchor="end">RAG + memória</text>
-<path d="M1390,356 L1477,356 L1477,171" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<text x="1487" y="290" class="r" text-anchor="start">senha</text>
-<path d="M1285,404 L1285,458" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<text x="1295" y="436" class="r" text-anchor="start">MCP</text>
-<path d="M1285,524 L1285,598" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<text x="1295" y="575" class="r" text-anchor="start">consultas</text>
-<path d="M1390,388 L1480,388 L1480,643" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<text x="1490" y="470" class="r" text-anchor="start">LLM +</text>
-<text x="1490" y="485" class="r" text-anchor="start">embeddings</text>
-<path d="M1005,687 L1026,687" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<path d="M1188,687 L1209,687" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<g transform="translate(230,610)">
-<text x="0" y="0" class="c" font-size="14" fill="#1F2328">Legenda</text>
-<path d="M0,26 L40,26" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
-<text x="50" y="30" class="s">passa pelo Resilience4j</text>
-<path d="M0,50 L40,50" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<text x="50" y="54" class="s">chamada</text>
-<path d="M0,74 L40,74" stroke="#8C959F" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#m-cinza)"/>
-<text x="50" y="78" class="s">suporte</text>
-</g>
+<rect width="1200" height="550" fill="#FFFFFF"/>
+<rect x="20" y="60" width="1160" height="120" rx="14" fill="#F2F7FF" stroke="#1F6FEB" stroke-width="2.5"/>
+<image href="icones/ec2.svg" x="30" y="69" width="24" height="24"/>
+<text x="62" y="87" class="c" fill="#1F6FEB">EC2 infra</text>
+<rect x="40" y="102" width="170" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
+<image href="icones/spring.svg" x="50" y="115.0" width="30" height="30"/>
+<text x="90" y="135.0" class="t">API Gateway</text>
+<rect x="234" y="102" width="140" height="56" rx="10" fill="#FFFFFF" stroke="#E50914" stroke-width="2.5"/>
+<image href="icones/eureka.png" x="244" y="115.0" width="30" height="30"/>
+<text x="284" y="127.0" class="t">Eureka</text>
+<text x="284" y="144.0" class="s">discovery</text>
+<rect x="398" y="102" width="140" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
+<image href="icones/spring.svg" x="408" y="115.0" width="30" height="30"/>
+<text x="448" y="127.0" class="t">Config</text>
+<text x="448" y="144.0" class="s">Server</text>
+<rect x="562" y="102" width="130" height="56" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2.5"/>
+<image href="icones/vault.svg" x="572" y="115.0" width="30" height="30"/>
+<text x="612" y="127.0" class="t">Vault</text>
+<text x="612" y="144.0" class="s">segredos</text>
+<rect x="716" y="102" width="190" height="56" rx="10" fill="#FFFFFF" stroke="#F46800" stroke-width="2.5"/>
+<image href="icones/grafana.svg" x="726" y="115.0" width="30" height="30"/>
+<text x="766" y="127.0" class="t">Observabilidade</text>
+<text x="766" y="144.0" class="s">Prometheus · Grafana</text>
+<rect x="930" y="102" width="230" height="56" rx="10" fill="#FFFFFF" stroke="#336791" stroke-width="2.5"/>
+<image href="icones/postgresql.svg" x="940" y="115.0" width="30" height="30"/>
+<text x="980" y="127.0" class="t">PostgreSQL</text>
+<text x="980" y="144.0" class="s">pgvector · vector store</text>
+<rect x="20" y="230" width="1160" height="140" rx="14" fill="#F3FBF5" stroke="#2DA44E" stroke-width="2.5"/>
+<image href="icones/ec2.svg" x="30" y="239" width="24" height="24"/>
+<text x="62" y="257" class="c" fill="#2DA44E">EC2 apps</text>
+<rect x="40" y="278" width="180" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
+<image href="icones/spring.svg" x="50" y="291.0" width="30" height="30"/>
+<text x="90" y="311.0" class="t">Orchestrator</text>
+<rect x="290" y="270" width="270" height="72" rx="10" fill="#FFF5F5" stroke="#E5484D" stroke-width="2.5"/>
+<image href="icones/resilience4j.png" x="300" y="291.0" width="30" height="30"/>
+<text x="340" y="303.0" class="t">Resilience4j</text>
+<text x="340" y="320.0" class="s">resiliência das chamadas</text>
+<rect x="930" y="278" width="230" height="56" rx="10" fill="#FFFFFF" stroke="#E10098" stroke-width="2.5"/>
+<image href="icones/graphql.svg" x="940" y="291.0" width="30" height="30"/>
+<text x="980" y="303.0" class="t">dpb-ai</text>
+<text x="980" y="320.0" class="s">Spring AI · Bedrock</text>
+<rect x="290" y="420" width="270" height="110" rx="14" fill="#FFF4E5" stroke="#FF9900" stroke-width="2.5"/>
+<image href="icones/lambda.svg" x="300" y="429" width="24" height="24"/>
+<text x="332" y="447" class="c" fill="#FF9900">Serverless</text>
+<rect x="310" y="458" width="230" height="56" rx="10" fill="#FFFFFF" stroke="#FF9900" stroke-width="2.5"/>
+<image href="icones/lambda.svg" x="320" y="471.0" width="30" height="30"/>
+<text x="360" y="483.0" class="t">AWS Lambda</text>
+<text x="360" y="500.0" class="s">validação</text>
+<rect x="640" y="420" width="540" height="110" rx="14" fill="#F8F5FF" stroke="#8250DF" stroke-width="2.5"/>
+<image href="icones/ec2.svg" x="650" y="429" width="24" height="24"/>
+<text x="682" y="447" class="c" fill="#8250DF">EC2 legado</text>
+<rect x="660" y="458" width="150" height="56" rx="10" fill="#FFFFFF" stroke="#8250DF" stroke-width="2.5"/>
+<image href="icones/java.svg" x="670" y="471.0" width="30" height="30"/>
+<text x="710" y="491.0" class="t">Gateway</text>
+<rect x="836" y="458" width="170" height="56" rx="10" fill="#FFFFFF" stroke="#8250DF" stroke-width="2.5"/>
+<image href="icones/java.svg" x="846" y="471.0" width="30" height="30"/>
+<text x="886" y="491.0" class="t">Authorizer</text>
+<rect x="1032" y="458" width="128" height="56" rx="10" fill="#FFFFFF" stroke="#8250DF" stroke-width="2.5"/>
+<image href="icones/java.svg" x="1042" y="471.0" width="30" height="30"/>
+<text x="1082" y="491.0" class="t">Ledger</text>
+<path d="M175,12 L175,100" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
+<text x="185" y="40" class="ra" text-anchor="start">cliente (HTTP)</text>
+<path d="M175,158 L175,276" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
+<path d="M220,306 L288,306" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
+<path d="M560,300 L928,300" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
+<text x="744" y="290" class="rv" text-anchor="middle">Retry + CB + RateLimiter + Bulkhead</text>
+<path d="M470,342 L470,456" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
+<text x="480" y="400" class="rv" text-anchor="start">Retry + CB</text>
+<path d="M560,326 L610,326 L610,486 L658,486" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
+<text x="620" y="400" class="rv" text-anchor="start">CB + Bulkhead</text>
+<path d="M1045,278 L1045,160" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
+<text x="1055" y="215" class="ra" text-anchor="start">RAG</text>
+<path d="M810,486 L834,486" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
+<path d="M1006,486 L1030,486" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
 </svg>
