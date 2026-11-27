@@ -1,5 +1,6 @@
 package br.ufrn.dpb.ai;
 
+import io.modelcontextprotocol.client.McpSyncClient;
 import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.stereotype.Component;
@@ -12,7 +13,8 @@ import java.util.logging.Logger;
 
 /**
  * Ferramentas dos servidores MCP (dpb-mcp-server por Streamable HTTP e mcp-server-fetch por stdio),
- * todas embrulhadas no GuardedToolCallback.
+ * lidas como no slide "Vamos modificar o nosso Service" (new SyncMcpToolCallbackProvider(mcpClients))
+ * e todas embrulhadas no GuardedToolCallback.
  */
 @Component
 public class AiTools {
@@ -22,8 +24,8 @@ public class AiTools {
 
     private final List<ToolCallback> all;
 
-    public AiTools(SyncMcpToolCallbackProvider mcp, AiProperties properties, JsonMapper json) {
-        this.all = Arrays.stream(mcp.getToolCallbacks())
+    public AiTools(List<McpSyncClient> mcpClients, AiProperties properties, JsonMapper json) {
+        this.all = Arrays.stream(new SyncMcpToolCallbackProvider(mcpClients).getToolCallbacks())
             .<ToolCallback>map(t -> new GuardedToolCallback(t, properties.getFetchAllowedHosts(), json))
             .toList();
         LOGGER.info(() -> "ferramentas MCP: " + all.stream().map(t -> t.getToolDefinition().name()).toList());
