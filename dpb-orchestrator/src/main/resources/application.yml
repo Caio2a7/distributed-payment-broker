@@ -1,7 +1,6 @@
 spring:
   application:
     name: dpb-orchestrator
-  # sem optional: sem o Config Server o servico nao sobe
   config:
     import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
   cloud:
@@ -11,10 +10,8 @@ spring:
     virtual:
       enabled: true
 server:
-  # duas instancias na mesma maquina: PORT=8101 na segunda
   port: ${PORT:8100}
 
-# Ordem padrao das anotacoes: Retry(CircuitBreaker(RateLimiter(Bulkhead(chamada))))
 resilience4j:
   circuitbreaker:
     configs:
@@ -31,9 +28,7 @@ resilience4j:
     instances:
       dpbAi:
         baseConfig: default
-        # caminho LLM (acima do limite) com RAG + ferramenta MCP leva de 2 a 4 s
         slowCallDurationThreshold: 6s
-        # rejeicao do proprio RateLimiter/Bulkhead (carga alta) nao e falha do dpb-ai
         ignoreExceptions:
           - io.github.resilience4j.ratelimiter.RequestNotPermitted
           - io.github.resilience4j.bulkhead.BulkheadFullException
@@ -42,7 +37,6 @@ resilience4j:
         slowCallDurationThreshold: 5s
       legacy:
         baseConfig: default
-        # 4xx do legado e regra de negocio (duplicado, lojista inexistente), nao falha do servico
         ignoreExceptions:
           - org.springframework.web.reactive.function.client.WebClientResponseException$BadRequest
           - org.springframework.web.reactive.function.client.WebClientResponseException$NotFound
@@ -50,8 +44,6 @@ resilience4j:
   retry:
     instances:
       dpbAi:
-        # so falha de conexao: o LoadBalancer manda a nova tentativa para a outra instancia.
-        # Timeout do LLM nao repete (dobraria a espera); vai direto para a regra local.
         maxAttempts: 2
         waitDuration: 100ms
         retryExceptions:
@@ -67,7 +59,6 @@ resilience4j:
   bulkhead:
     instances:
       dpbAi:
-        # no maximo 10 analises de risco simultaneas; a 11a vai para a regra local sem esperar
         maxConcurrentCalls: 10
         maxWaitDuration: 0
       legacy:
@@ -76,7 +67,6 @@ resilience4j:
   ratelimiter:
     instances:
       dpbAi:
-        # protege o custo do Bedrock: 20 analises por segundo; acima disso, regra local
         limitForPeriod: 20
         limitRefreshPeriod: 1s
         timeoutDuration: 0
@@ -85,7 +75,6 @@ management:
   endpoints:
     web:
       exposure:
-        # chaosmonkey so existe com o perfil chaos-monkey; na AWS o apps_sg so abre a porta 8100 para a VPC
         include: health,info,prometheus,refresh,circuitbreakers,circuitbreakerevents,retryevents,chaosmonkey
   endpoint:
     health:

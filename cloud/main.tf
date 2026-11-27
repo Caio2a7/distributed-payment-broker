@@ -273,7 +273,6 @@ resource "aws_security_group" "internal_sg" {
   }
 }
 
-# Unidade 3, EC2 infra: so a porta do API Gateway fica aberta ao mundo (JMeter).
 resource "aws_security_group" "infra_sg" {
   name        = "dpb-infra-sg"
   description = "Eureka, Config, API Gateway e conteineres de terceiros"
@@ -315,7 +314,6 @@ resource "aws_security_group" "infra_sg" {
   }
 }
 
-# Unidade 3, EC2 apps: nada aberto para a internet alem do SSH do admin.
 resource "aws_security_group" "apps_sg" {
   name        = "dpb-apps-sg"
   description = "Orchestrator, dpb-ai e MCP server"
@@ -349,7 +347,6 @@ resource "aws_security_group" "apps_sg" {
   }
 }
 
-# Perfil IAM da EC2 apps: o Spring AI chama o Bedrock sem chave de acesso no codigo.
 resource "aws_iam_role" "apps_role" {
   name = "dpb-apps-role"
   assume_role_policy = jsonencode({
@@ -426,7 +423,6 @@ locals {
     chown -R ec2-user:ec2-user /opt/dpb
   EOF
 
-  # server1/server2 sao os peers do Eureka (perfis dos slides), ambos na EC2 infra.
   spring_hosts = "echo '${local.infra_ip} server1 server2' >> /etc/hosts"
   infra_ip     = "10.0.1.20"
   apps_ip      = "10.0.1.30"
@@ -442,7 +438,6 @@ resource "aws_instance" "gateway" {
   private_ip             = "10.0.1.10"
   vpc_security_group_ids = [aws_security_group.gateway_sg.id]
   key_name               = aws_key_pair.dpb_key_pair.key_name
-  # IMDSv2: o token por sessao impede SSRF de ler as credenciais do perfil IAM
   metadata_options {
     http_tokens = "required"
   }
@@ -469,7 +464,6 @@ resource "aws_instance" "ledger" {
   subnet_id              = aws_subnet.dpb_subnet.id
   vpc_security_group_ids = [aws_security_group.internal_sg.id]
   key_name               = aws_key_pair.dpb_key_pair.key_name
-  # IMDSv2: o token por sessao impede SSRF de ler as credenciais do perfil IAM
   metadata_options {
     http_tokens = "required"
   }
@@ -488,7 +482,6 @@ resource "aws_instance" "authorizer" {
   subnet_id              = aws_subnet.dpb_subnet.id
   vpc_security_group_ids = [aws_security_group.internal_sg.id]
   key_name               = aws_key_pair.dpb_key_pair.key_name
-  # IMDSv2: o token por sessao impede SSRF de ler as credenciais do perfil IAM
   metadata_options {
     http_tokens = "required"
   }
@@ -507,7 +500,6 @@ resource "aws_instance" "infra" {
   private_ip             = local.infra_ip
   vpc_security_group_ids = [aws_security_group.infra_sg.id]
   key_name               = aws_key_pair.dpb_key_pair.key_name
-  # IMDSv2: o token por sessao impede SSRF de ler as credenciais do perfil IAM
   metadata_options {
     http_tokens = "required"
   }
@@ -536,12 +528,10 @@ resource "aws_instance" "apps" {
   private_ip             = local.apps_ip
   vpc_security_group_ids = [aws_security_group.apps_sg.id]
   key_name               = aws_key_pair.dpb_key_pair.key_name
-  # IMDSv2: o token por sessao impede SSRF de ler as credenciais do perfil IAM
   metadata_options {
     http_tokens = "required"
   }
   iam_instance_profile = aws_iam_instance_profile.apps_profile.name
-  # uvx roda o MCP de terceiro (mcp-server-fetch) como processo filho do dpb-ai
   user_data = join("\n", [
     local.user_data_script,
     local.spring_hosts,
@@ -595,13 +585,11 @@ resource "aws_lambda_function" "validation" {
   }
 }
 
-# A funcao so valida Luhn/validade, sem dado sensivel: URL publica basta e evita SigV4 no orchestrator.
 resource "aws_lambda_function_url" "validation" {
   function_name      = aws_lambda_function.validation.function_name
   authorization_type = "NONE"
 }
 
-# URLs criadas a partir de out/2025 exigem as duas permissoes (InvokeFunctionUrl e InvokeFunction).
 resource "aws_lambda_permission" "validation_url" {
   statement_id           = "FunctionUrlPublic"
   action                 = "lambda:InvokeFunctionUrl"
@@ -610,7 +598,6 @@ resource "aws_lambda_permission" "validation_url" {
   function_url_auth_type = "NONE"
 }
 
-# shortcut: sem a condicao lambda:InvokedViaFunctionUrl (provider 5.x nao tem); exposicao igual a da URL publica.
 resource "aws_lambda_permission" "validation_invoke" {
   statement_id  = "FunctionUrlInvoke"
   action        = "lambda:InvokeFunction"

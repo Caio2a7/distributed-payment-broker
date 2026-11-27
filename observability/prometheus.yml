@@ -1,4 +1,3 @@
-# Local: os servicos Spring rodam no host; o Prometheus usa a rede do host (docker-compose.yml).
 global:
   scrape_interval: 5s
 scrape_configs:
