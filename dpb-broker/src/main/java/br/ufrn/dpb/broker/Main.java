@@ -1,6 +1,6 @@
-package br.ufrn.dpb.gateway;
+package br.ufrn.dpb.broker;
 
-import br.ufrn.dpb.gateway.server.GrpcPlugin;
+import br.ufrn.dpb.broker.server.GrpcPlugin;
 import br.ufrn.dpb.middleware.broker.Broker;
 import br.ufrn.dpb.middleware.interceptor.LoggingInterceptor;
 import br.ufrn.dpb.middleware.transport.http.HttpPlugin;
@@ -14,7 +14,7 @@ import java.util.logging.Logger;
 public class Main {
     public static void main(String[] args) throws IOException {
         System.setProperty("java.util.logging.SimpleFormatter.format",
-            "%1$tT.%1$tL [\u001B[33mGATEWAY\u001B[0m] [\u001B[33m%4$s\u001B[0m] %3$s - %5$s%6$s%n");
+            "%1$tT.%1$tL [\u001B[33mBROKER\u001B[0m] [\u001B[33m%4$s\u001B[0m] %3$s - %5$s%6$s%n");
         Logger.getLogger("").setLevel(Level.INFO);
 
         Broker broker = new Broker();

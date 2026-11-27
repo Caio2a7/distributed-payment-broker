@@ -6,8 +6,8 @@
       <boolProp name="TestPlan.tearDown_on_shutdown">true</boolProp>
       <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
         <collectionProp name="Arguments.arguments">
-          <elementProp name="GATEWAY_HOST" elementType="Argument">
-            <stringProp name="Argument.name">GATEWAY_HOST</stringProp>
+          <elementProp name="BROKER_HOST" elementType="Argument">
+            <stringProp name="Argument.name">BROKER_HOST</stringProp>
             <stringProp name="Argument.value">${__P(host,54.160.77.3)}</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
           </elementProp>
@@ -131,7 +131,7 @@ vars.putObject(&quot;binaryPacketBytes&quot;, packet.array())
         </ConstantTimer>
         <hashTree/>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="HTTP Payment (Port 8080)">
-          <stringProp name="HTTPSampler.domain">${GATEWAY_HOST}</stringProp>
+          <stringProp name="HTTPSampler.domain">${BROKER_HOST}</stringProp>
           <stringProp name="HTTPSampler.port">${GATEWAY_HTTP_PORT}</stringProp>
           <stringProp name="HTTPSampler.protocol">http</stringProp>
           <stringProp name="HTTPSampler.path">/payments/authorize</stringProp>
@@ -169,7 +169,7 @@ import java.net.DatagramSocket
 import java.net.InetAddress
 
 byte[] packet = (byte[]) vars.getObject(&quot;binaryPacketBytes&quot;)
-String host = vars.get(&quot;GATEWAY_HOST&quot;)
+String host = vars.get(&quot;BROKER_HOST&quot;)
 int port = Integer.parseInt(vars.get(&quot;GATEWAY_UDP_PORT&quot;))
 
 String udpKey = &quot;UDP_SOCKET_&quot; + host + &quot;_&quot; + port
@@ -215,7 +215,7 @@ import java.io.DataOutputStream
 import java.net.Socket
 
 byte[] packet = (byte[]) vars.getObject(&quot;binaryPacketBytes&quot;)
-String host = vars.get(&quot;GATEWAY_HOST&quot;)
+String host = vars.get(&quot;BROKER_HOST&quot;)
 int port = Integer.parseInt(vars.get(&quot;GATEWAY_TCP_PORT&quot;))
 
 String sockKey = &quot;TCP_SOCKET_&quot; + host + &quot;_&quot; + port
@@ -270,7 +270,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 byte[] packet = (byte[]) vars.getObject(&quot;binaryPacketBytes&quot;)
-String host = vars.get(&quot;GATEWAY_HOST&quot;)
+String host = vars.get(&quot;BROKER_HOST&quot;)
 int port = Integer.parseInt(vars.get(&quot;GATEWAY_GRPC_PORT&quot;))
 
 String chanKey = &quot;GRPC_CHANNEL_&quot; + host + &quot;_&quot; + port

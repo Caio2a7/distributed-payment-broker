@@ -14,7 +14,7 @@
         <module>dpb-middleware</module>
         <module>dpb-authorizer</module>
         <module>dpb-ledger</module>
-        <module>dpb-gateway</module>
+        <module>dpb-broker</module>
         <module>dpb-eureka-server</module>
         <module>dpb-config-server</module>
         <module>dpb-api-gateway</module>

@@ -8,8 +8,8 @@ apps 'for p in 8300 8301; do
   curl -sf -o /dev/null -X POST localhost:$p/actuator/chaosmonkey/enable
 done'
 echo "chaos monkey no dpb-ai 8300 e 8301: toda chamada falha"
-legado 'sudo systemctl stop dpb-gateway'
-echo "legado parado (dpb-gateway :8080)"
+legado 'sudo systemctl stop dpb-broker'
+echo "legado parado (dpb-broker :8080)"
 # validation por ultimo: aberta, ela corta as chamadas ao dpbAi e ao legacy e eles nao fecham mais
 apps python3 - OPEN dpbAi legacy < espera-cbs.py >/dev/null
 echo "dpbAi e legacy ABERTOS"

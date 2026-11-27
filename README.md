@@ -19,7 +19,7 @@ cp .env.example .env
 ```
 
 Defina no `.env` os parâmetros de rede e as credenciais necessárias:
-- `GATEWAY_HOST`: Endereço IP do Gateway (padrão local: `127.0.0.1` ou IP público da AWS)
+- `BROKER_HOST`: Endereço IP do Broker central do middleware (padrão local: `127.0.0.1` ou IP público da AWS)
 - `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY`: Chaves de acesso AWS para gerenciar instâncias
 - `AWS_REGION`: Região da AWS (padrão: `us-east-1`)
 
@@ -35,12 +35,12 @@ Equivale a `make build` ou `mvn clean package` (roda também os testes do middle
 
 Módulos:
 - `dpb-middleware`: o middleware (Broker, Invoker, Requestor, Lookup, plug-ins HTTP/TCP/UDP, ciclo de vida, interceptors). Detalhes, API HTTP e protocolo em [docs/middleware.md](docs/middleware.md). É embutido nos três JARs pelo `maven-shade-plugin`.
-- `dpb-gateway`: Broker sem objetos próprios; plug-ins + Lookup (e o plug-in gRPC).
+- `dpb-broker`: Broker central sem objetos próprios; plug-ins + Lookup (e o plug-in gRPC). Não é API Gateway: o único API Gateway é o `dpb-api-gateway` (unidade 3).
 - `dpb-authorizer`: objetos `payments` (pool) e `fees` (por requisição).
 - `dpb-ledger`: objetos `ledger` (estático, Singular Update Queue) e `statement` (por cliente, com passivação).
 
 Artefatos executáveis gerados:
-- dpb-gateway/target/dpb-gateway-1.0.0.jar
+- dpb-broker/target/dpb-broker-1.0.0.jar
 - dpb-authorizer/target/dpb-authorizer-1.0.0.jar
 - dpb-ledger/target/dpb-ledger-1.0.0.jar
 
@@ -53,13 +53,13 @@ make run
 make stop
 ```
 
-`make run` inicia gateway, ledger e authorizer em segundo plano (compila antes se os JARs não existirem). Os logs ficam em `.run/`.
+`make run` inicia broker, ledger e authorizer em segundo plano (compila antes se os JARs não existirem). Os logs ficam em `.run/`.
 
 Para iniciar manualmente, use terminais separados na seguinte ordem:
 
-1. API Gateway (inicializa as portas 8080, 9090 e 50051):
+1. Broker central (inicializa as portas 8080, 9090 e 50051):
 ```bash
-java -jar dpb-gateway/target/dpb-gateway-1.0.0.jar
+java -jar dpb-broker/target/dpb-broker-1.0.0.jar
 ```
 
 2. Ledger (nó contábil stateful com fila sequencial):
@@ -125,7 +125,7 @@ jmeter -n -t scripts/demo/jmeter/carga.jmx -JDURATION=120 -l out.jtl
 
 Demonstrações na AWS: [scripts/demo/README.md](scripts/demo/README.md) (scripts numerados e coleção do Insomnia).
 
-Knee e Usable Capacity: `scripts/demo/10-knee.sh` (levanta o rate limit do gateway durante a medição e o restaura no fim).
+Knee e Usable Capacity: `scripts/demo/10-knee.sh` (levanta o rate limit do API Gateway durante a medição e o restaura no fim).
 
 AWS: `cloud/deploy.sh` (Terraform mais deploy dos jars; o Config Server lê o GitHub, então commite `dpb-config-repo/` antes).
 

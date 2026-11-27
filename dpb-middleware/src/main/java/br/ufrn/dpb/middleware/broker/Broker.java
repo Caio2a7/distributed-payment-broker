@@ -169,7 +169,7 @@ public class Broker implements Closeable {
                 CompletableFuture<byte[]> result;
                 try {
                     Invocation inv = Marshaller.decodeInvocation(message.getPayload());
-                    // um no so atende o que hospeda: evita devolver ao gateway o que veio dele
+                    // um no so atende o que hospeda: evita devolver ao broker central o que veio dele
                     if (from != null && from == upstream && !invoker.hosts(inv.objectId())) {
                         throw new RemotingException(RemotingException.Kind.NOT_FOUND, "Unknown object '" + inv.objectId() + "'");
                     }
@@ -213,7 +213,7 @@ public class Broker implements Closeable {
                 Thread.currentThread().interrupt();
                 return;
             } catch (Exception e) {
-                LOGGER.warning(() -> "Gateway " + host + ":" + port + " unreachable (" + RemotingException.of(e).getMessage() + "), retrying in 2s");
+                LOGGER.warning(() -> "Broker " + host + ":" + port + " unreachable (" + RemotingException.of(e).getMessage() + "), retrying in 2s");
             } finally {
                 upstream = null;
                 if (connection != null) {

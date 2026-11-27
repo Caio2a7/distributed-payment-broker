@@ -15,7 +15,7 @@ elif [ -f "$SCRIPT_DIR/.env" ]; then
 fi
 
 PROTO="${1:-udp}"
-HOST="${GATEWAY_HOST:-127.0.0.1}"
+HOST="${BROKER_HOST:-127.0.0.1}"
 
 echo "=== Enviando 20 pagamentos via pay.py (Host: $HOST | Protocolo: ${PROTO^^}) ==="
 echo ""

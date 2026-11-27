@@ -1,4 +1,4 @@
-package br.ufrn.dpb.gateway.server;
+package br.ufrn.dpb.broker.server;
 
 import br.ufrn.dpb.middleware.broker.Broker;
 import br.ufrn.dpb.middleware.marshaller.Marshaller;
