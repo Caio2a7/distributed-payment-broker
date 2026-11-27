@@ -19,7 +19,7 @@ Os scripts do JMeter repassam argumentos extras ao `jmeter` (ex.: `07-jmeter.sh 
 
 ## Vídeo de resiliência (fluxo do enunciado)
 
-1. `02-preparar.sh`; abra o Grafana (`http://32.200.98.212:3000`, dashboard "DPB - Unidade 3", últimos 15 min).
+1. `02-preparar.sh`; abra o Grafana (`http://32.200.98.212:3000`, dashboard "DPB - Unidade 3", últimos 10 min).
 2. `07-jmeter.sh` e clique em Start. Summary Report com 0% de erro; no Grafana, 6 CBs FECHADOS e 6 instâncias no ar.
 3. `08-falhas.sh`: Error % do Summary Report sobe; no Grafana, taxa de erro 5xx sobe, o `dpbAi` fica vermelho/amarelo no histórico, aparecem fast-fail e fallback, e 2 instâncias somem.
 4. `09-recuperar.sh`: a taxa de erro cai a 0, o `dpbAi` volta a FECHADO e as instâncias voltam.

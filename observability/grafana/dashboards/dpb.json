@@ -2,42 +2,101 @@
  "uid": "dpb",
  "title": "DPB - Unidade 3",
  "schemaVersion": 39,
+ "editable": false,
+ "graphTooltip": 1,
  "refresh": "5s",
  "time": {
-  "from": "now-15m",
+  "from": "now-10m",
   "to": "now"
  },
+ "timepicker": {},
  "panels": [
   {
+   "id": 1,
    "type": "row",
-   "title": "Demo: carga, erros e recuperacao",
+   "title": "Itens 9 a 12 - Carga, falhas e recuperação (JMeter + Chaos Monkey)",
    "collapsed": false,
-   "panels": [],
    "gridPos": {
     "x": 0,
     "y": 0,
     "w": 24,
     "h": 1
    },
-   "id": 1
+   "panels": []
   },
   {
    "id": 2,
    "type": "stat",
-   "title": "Erros 5xx (% no ultimo minuto)",
+   "title": "Requisições/s",
+   "description": "Vazão no API Gateway (últimos 30 s).",
+   "gridPos": {
+    "x": 0,
+    "y": 1,
+    "w": 3,
+    "h": 5
+   },
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
    },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(rate(spring_cloud_gateway_requests_seconds_count[30s])) or vector(0)",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "noValue": "0",
+     "decimals": 1,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "blue"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center",
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Erros 5xx",
+   "description": "Percentual de respostas 5xx no API Gateway (últimos 30 s).",
    "gridPos": {
-    "x": 0,
+    "x": 3,
     "y": 1,
     "w": 4,
     "h": 5
    },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "100 * (sum(rate(spring_cloud_gateway_requests_seconds_count{httpStatusCode=~\"5..\"}[30s])) or vector(0)) / clamp_min(sum(rate(spring_cloud_gateway_requests_seconds_count[30s])) or vector(0), 0.001)",
+     "legendFormat": ""
+    }
+   ],
    "fieldConfig": {
     "defaults": {
      "unit": "percent",
+     "noValue": "0",
      "decimals": 1,
      "thresholds": {
       "mode": "absolute",
@@ -52,21 +111,13 @@
        },
        {
         "color": "red",
-        "value": 5
+        "value": 10
        }
       ]
      }
     },
     "overrides": []
    },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "100 * (sum(rate(spring_cloud_gateway_requests_seconds_count{httpStatusCode=~\"5..\"}[1m])) or vector(0)) / sum(rate(spring_cloud_gateway_requests_seconds_count[1m]))",
-     "legendFormat": "erros"
-    }
-   ],
-   "description": "Sobe quando o Chaos Monkey ataca o orchestrator; volta a 0 quando ele e desligado.",
    "options": {
     "reduceOptions": {
      "calcs": [
@@ -74,76 +125,99 @@
      ]
     },
     "colorMode": "background",
-    "graphMode": "area",
-    "textMode": "value_and_name"
-   }
-  },
-  {
-   "id": 3,
-   "type": "stat",
-   "title": "Requisicoes/s",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "x": 4,
-    "y": 1,
-    "w": 4,
-    "h": 5
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "reqps",
-     "decimals": 1,
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "blue",
-        "value": null
-       }
-      ]
-     }
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "sum(rate(spring_cloud_gateway_requests_seconds_count[1m]))",
-     "legendFormat": "req/s"
-    }
-   ],
-   "options": {
-    "reduceOptions": {
-     "calcs": [
-      "lastNotNull"
-     ]
-    },
-    "colorMode": "background",
-    "graphMode": "area",
-    "textMode": "value_and_name"
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center",
+    "orientation": "auto"
    }
   },
   {
    "id": 4,
    "type": "stat",
-   "title": "Barradas pelo rate limit (429/s)",
+   "title": "Latência média",
+   "description": "Tempo médio de resposta no API Gateway (últimos 30 s).",
+   "gridPos": {
+    "x": 7,
+    "y": 1,
+    "w": 3,
+    "h": 5
+   },
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
    },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "1000 * sum(rate(spring_cloud_gateway_requests_seconds_sum[30s])) / clamp_min(sum(rate(spring_cloud_gateway_requests_seconds_count[30s])), 0.001) or vector(0)",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms",
+     "noValue": "0",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 500
+       },
+       {
+        "color": "red",
+        "value": 2000
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center",
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 5,
+   "type": "stat",
+   "title": "Barradas (429/s)",
+   "description": "Requisições recusadas pelo rate limiter do API Gateway (Redis).",
    "gridPos": {
-    "x": 8,
+    "x": 10,
     "y": 1,
-    "w": 4,
+    "w": 3,
     "h": 5
    },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(rate(spring_cloud_gateway_requests_seconds_count{httpStatusCode=\"429\"}[30s])) or vector(0)",
+     "legendFormat": ""
+    }
+   ],
    "fieldConfig": {
     "defaults": {
      "unit": "reqps",
-     "decimals": 2,
+     "noValue": "0",
+     "decimals": 1,
      "thresholds": {
       "mode": "absolute",
       "steps": [
@@ -160,14 +234,6 @@
     },
     "overrides": []
    },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "sum(rate(spring_cloud_gateway_requests_seconds_count{httpStatusCode=\"429\"}[1m])) or vector(0)",
-     "legendFormat": "429/s"
-    }
-   ],
-   "description": "RequestRateLimiter do gateway (Redis): 10 req/s por IP, rajada de 20.",
    "options": {
     "reduceOptions": {
      "calcs": [
@@ -175,28 +241,64 @@
      ]
     },
     "colorMode": "background",
-    "graphMode": "area",
-    "textMode": "value_and_name"
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center",
+    "orientation": "auto"
    }
   },
   {
-   "id": 5,
+   "id": 6,
    "type": "stat",
-   "title": "Latencia media (ultimo minuto)",
+   "title": "Chaos Monkey",
+   "description": "Ataques/s do Chaos Monkey (exceção + latência) nos orchestrators e no dpb-ai.",
+   "gridPos": {
+    "x": 13,
+    "y": 1,
+    "w": 3,
+    "h": 5
+   },
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
    },
-   "gridPos": {
-    "x": 12,
-    "y": 1,
-    "w": 4,
-    "h": 5
-   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "(sum(rate(chaos_monkey_assault_exception_count_total[30s])) or vector(0)) + (sum(rate(chaos_monkey_assault_latency_count_total[30s])) or vector(0))",
+     "legendFormat": ""
+    }
+   ],
    "fieldConfig": {
     "defaults": {
-     "unit": "s",
-     "decimals": 2,
+     "unit": "none",
+     "noValue": "0",
+     "mappings": [
+      {
+       "type": "range",
+       "options": {
+        "from": 0,
+        "to": 0,
+        "result": {
+         "text": "DESLIGADO",
+         "color": "green",
+         "index": 0
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 1e-06,
+        "to": 1000000000.0,
+        "result": {
+         "text": "ATACANDO",
+         "color": "red",
+         "index": 1
+        }
+       }
+      }
+     ],
      "thresholds": {
       "mode": "absolute",
       "steps": [
@@ -205,25 +307,14 @@
         "value": null
        },
        {
-        "color": "orange",
-        "value": 1
-       },
-       {
         "color": "red",
-        "value": 3
+        "value": 1e-06
        }
       ]
      }
     },
     "overrides": []
    },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "sum(rate(spring_cloud_gateway_requests_seconds_sum[1m])) / sum(rate(spring_cloud_gateway_requests_seconds_count[1m]))",
-     "legendFormat": "media"
-    }
-   ],
    "options": {
     "reduceOptions": {
      "calcs": [
@@ -231,24 +322,48 @@
      ]
     },
     "colorMode": "background",
-    "graphMode": "area",
-    "textMode": "value_and_name"
+    "graphMode": "none",
+    "textMode": "value",
+    "justifyMode": "center",
+    "orientation": "auto"
    }
   },
   {
+   "id": 7,
    "type": "stat",
-   "title": "Circuit breakers por estado",
+   "title": "Circuit breakers",
+   "description": "Quantos dos 6 circuit breakers (3 por orchestrator) estão em cada estado.",
+   "gridPos": {
+    "x": 16,
+    "y": 1,
+    "w": 8,
+    "h": 5
+   },
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
    },
-   "description": "3 circuit breakers (dpbAi, validation, legacy) em cada orchestrator no ar.",
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "count(max by (instance, name) (resilience4j_circuitbreaker_state{state=\"closed\"}) == 1) or vector(0)",
+     "legendFormat": "FECHADOS"
+    },
+    {
+     "refId": "B",
+     "expr": "count(max by (instance, name) (resilience4j_circuitbreaker_state{state=\"half_open\"}) == 1) or vector(0)",
+     "legendFormat": "MEIO ABERTOS"
+    },
+    {
+     "refId": "C",
+     "expr": "count(max by (instance, name) (resilience4j_circuitbreaker_state{state=~\"open|forced_open\"}) == 1) or vector(0)",
+     "legendFormat": "ABERTOS"
+    }
+   ],
    "fieldConfig": {
     "defaults": {
      "unit": "short",
-     "color": {
-      "mode": "fixed"
-     }
+     "noValue": "0"
     },
     "overrides": [
      {
@@ -298,23 +413,6 @@
      }
     ]
    },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "count(max by (instance, name) (resilience4j_circuitbreaker_state{state=\"closed\"}) == 1) or vector(0)",
-     "legendFormat": "FECHADOS"
-    },
-    {
-     "refId": "B",
-     "expr": "count(max by (instance, name) (resilience4j_circuitbreaker_state{state=\"half_open\"}) == 1) or vector(0)",
-     "legendFormat": "MEIO ABERTOS"
-    },
-    {
-     "refId": "C",
-     "expr": "count(max by (instance, name) (resilience4j_circuitbreaker_state{state=~\"open|forced_open\"}) == 1) or vector(0)",
-     "legendFormat": "ABERTOS"
-    }
-   ],
    "options": {
     "reduceOptions": {
      "calcs": [
@@ -323,84 +421,54 @@
     },
     "colorMode": "background",
     "graphMode": "none",
-    "textMode": "value_and_name"
+    "textMode": "value_and_name",
+    "justifyMode": "center",
+    "orientation": "auto"
    },
-   "gridPos": {
-    "x": 16,
-    "y": 1,
-    "w": 8,
-    "h": 5
-   },
-   "id": 6,
-   "interval": "1s"
+   "textMode": "value_and_name"
   },
   {
+   "id": 8,
    "type": "timeseries",
-   "title": "Taxa de erro 5xx no API Gateway (%)",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "percent",
-     "min": 0,
-     "max": 100,
-     "color": {
-      "mode": "fixed",
-      "fixedColor": "red"
-     },
-     "custom": {
-      "fillOpacity": 25
-     }
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "100 * (sum(rate(spring_cloud_gateway_requests_seconds_count{httpStatusCode=~\"5..\"}[30s])) or vector(0)) / sum(rate(spring_cloud_gateway_requests_seconds_count[30s]))",
-     "legendFormat": "erros 5xx"
-    }
-   ],
-   "description": "Sobe com o Chaos Monkey e as instancias paradas (08-falhas.sh) e cai na recuperacao (09-recuperar.sh).",
+   "title": "Requisições/s por status HTTP",
+   "description": "200 aprovado ou negado; 422 recusado na validação; 429 rate limit; 5xx falha.",
    "gridPos": {
     "x": 0,
     "y": 6,
     "w": 12,
     "h": 8
    },
-   "id": 7
-  },
-  {
-   "id": 8,
-   "type": "timeseries",
-   "title": "Requisicoes/s por status HTTP",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
    },
-   "gridPos": {
-    "x": 12,
-    "y": 6,
-    "w": 12,
-    "h": 8
-   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (httpStatusCode) (rate(spring_cloud_gateway_requests_seconds_count[30s]))",
+     "legendFormat": "HTTP {{httpStatusCode}}"
+    }
+   ],
    "fieldConfig": {
     "defaults": {
      "unit": "reqps",
+     "noValue": "0",
      "custom": {
-      "fillOpacity": 15,
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never",
       "stacking": {
-       "mode": "normal"
-      }
+       "mode": "none"
+      },
+      "spanNulls": true
      }
     },
     "overrides": [
      {
       "matcher": {
        "id": "byName",
-       "options": "200"
+       "options": "HTTP 200"
       },
       "properties": [
        {
@@ -415,7 +483,22 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "429"
+       "options": "HTTP 422"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "yellow"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "HTTP 429"
       },
       "properties": [
        {
@@ -430,7 +513,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "500"
+       "options": "HTTP 500"
       },
       "properties": [
        {
@@ -445,22 +528,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "503"
-      },
-      "properties": [
-       {
-        "id": "color",
-        "value": {
-         "mode": "fixed",
-         "fixedColor": "purple"
-        }
-       }
-      ]
-     },
-     {
-      "matcher": {
-       "id": "byName",
-       "options": "504"
+       "options": "HTTP 503"
       },
       "properties": [
        {
@@ -474,467 +542,61 @@
      }
     ]
    },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "sum by (httpStatusCode) (rate(spring_cloud_gateway_requests_seconds_count[1m]))",
-     "legendFormat": "{{httpStatusCode}}"
-    }
-   ]
-  },
-  {
-   "id": 9,
-   "type": "stat",
-   "title": "Instancias no ar",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "x": 0,
-    "y": 14,
-    "w": 24,
-    "h": 4
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "short",
-     "mappings": [
-      {
-       "type": "value",
-       "options": {
-        "0": {
-         "text": "FORA",
-         "color": "red"
-        },
-        "1": {
-         "text": "NO AR",
-         "color": "green"
-        }
-       }
-      }
-     ],
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "red",
-        "value": null
-       },
-       {
-        "color": "green",
-        "value": 1
-       }
-      ]
-     }
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "up",
-     "legendFormat": "{{application}} {{instance}}"
-    }
-   ],
    "options": {
-    "reduceOptions": {
-     "calcs": [
-      "lastNotNull"
-     ]
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
     },
-    "colorMode": "background",
-    "graphMode": "none",
-    "textMode": "value_and_name"
+    "tooltip": {
+     "mode": "multi"
+    }
    }
   },
   {
-   "id": 10,
-   "type": "row",
-   "title": "Circuit breakers (Resilience4j no orchestrator)",
-   "collapsed": false,
-   "gridPos": {
-    "x": 0,
-    "y": 18,
-    "w": 24,
-    "h": 1
-   },
-   "panels": []
-  },
-  {
-   "id": 11,
-   "type": "stat",
-   "title": "Estado atual de cada circuit breaker",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "x": 0,
-    "y": 19,
-    "w": 24,
-    "h": 4
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "short",
-     "mappings": [
-      {
-       "type": "value",
-       "options": {
-        "0": {
-         "text": "FECHADO",
-         "color": "green"
-        },
-        "1": {
-         "text": "MEIO ABERTO",
-         "color": "yellow"
-        },
-        "2": {
-         "text": "ABERTO",
-         "color": "red"
-        }
-       }
-      }
-     ],
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "green",
-        "value": null
-       },
-       {
-        "color": "yellow",
-        "value": 1
-       },
-       {
-        "color": "red",
-        "value": 2
-       }
-      ]
-     }
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "max by (instance, name) (resilience4j_circuitbreaker_state{state=~\"open|forced_open\"}) * 2 + on (instance, name) max by (instance, name) (resilience4j_circuitbreaker_state{state=\"half_open\"})",
-     "legendFormat": "{{name}} @ {{instance}}"
-    }
-   ],
-   "description": "dpbAi: orchestrator -> dpb-ai (GraphQL); validation: orchestrator -> Lambda; legacy: orchestrator -> DPB legado.",
-   "options": {
-    "reduceOptions": {
-     "calcs": [
-      "lastNotNull"
-     ]
-    },
-    "colorMode": "background",
-    "graphMode": "none",
-    "textMode": "value_and_name"
-   },
-   "interval": "1s"
-  },
-  {
-   "id": 12,
-   "type": "state-timeline",
-   "title": "Historico de estado (FECHADO -> ABERTO -> MEIO ABERTO -> FECHADO)",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "x": 0,
-    "y": 23,
-    "w": 24,
-    "h": 8
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "short",
-     "mappings": [
-      {
-       "type": "value",
-       "options": {
-        "0": {
-         "text": "FECHADO",
-         "color": "green"
-        },
-        "1": {
-         "text": "MEIO ABERTO",
-         "color": "yellow"
-        },
-        "2": {
-         "text": "ABERTO",
-         "color": "red"
-        }
-       }
-      }
-     ],
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "green",
-        "value": null
-       },
-       {
-        "color": "yellow",
-        "value": 1
-       },
-       {
-        "color": "red",
-        "value": 2
-       }
-      ]
-     },
-     "color": {
-      "mode": "fixed",
-      "fixedColor": "green"
-     }
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "max by (instance, name) (resilience4j_circuitbreaker_state{state=~\"open|forced_open\"}) * 2 + on (instance, name) max by (instance, name) (resilience4j_circuitbreaker_state{state=\"half_open\"})",
-     "legendFormat": "{{name}} @ {{instance}}"
-    }
-   ],
-   "options": {
-    "showValue": "never",
-    "mergeValues": true,
-    "rowHeight": 0.8
-   },
-   "interval": "1s"
-  },
-  {
-   "id": 13,
+   "id": 9,
    "type": "timeseries",
-   "title": "Taxa de falha (%) x limite de abertura (50%)",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "x": 0,
-    "y": 31,
-    "w": 8,
-    "h": 8
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "percent",
-     "min": 0,
-     "max": 100,
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "green",
-        "value": null
-       },
-       {
-        "color": "red",
-        "value": 50
-       }
-      ]
-     },
-     "custom": {
-      "thresholdsStyle": {
-       "mode": "line+area"
-      }
-     }
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "max by (name, instance) (resilience4j_circuitbreaker_failure_rate) >= 0",
-     "legendFormat": "{{name}} @ {{instance}}"
-    }
-   ],
-   "description": "Janela de 10 chamadas, minimo de 5; acima de 50% o circuito abre por 10 s."
-  },
-  {
-   "id": 14,
-   "type": "timeseries",
-   "title": "Chamadas/s por resultado",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "x": 8,
-    "y": 31,
-    "w": 8,
-    "h": 8
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "reqps"
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "sum by (name, kind) (rate(resilience4j_circuitbreaker_calls_seconds_count[1m]))",
-     "legendFormat": "{{name}} {{kind}}"
-    },
-    {
-     "refId": "B",
-     "expr": "sum by (name) (rate(resilience4j_circuitbreaker_not_permitted_calls_total[1m]))",
-     "legendFormat": "{{name}} rejeitada (aberto)"
-    }
-   ]
-  },
-  {
-   "id": 15,
-   "type": "timeseries",
-   "title": "Chamadas lentas (%)",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "x": 16,
-    "y": 31,
-    "w": 8,
-    "h": 8
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "percent",
-     "min": 0,
-     "max": 100
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "max by (name, instance) (resilience4j_circuitbreaker_slow_call_rate) >= 0",
-     "legendFormat": "{{name}} @ {{instance}}"
-    }
-   ],
-   "description": "Lenta: acima de 6 s (dpbAi), 5 s (validation) ou 3 s (legacy); acima de 80% o circuito abre."
-  },
-  {
-   "type": "timeseries",
-   "title": "Fast-fail: chamadas barradas pelo circuito aberto/s",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "reqps"
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "sum by (name, instance) (rate(resilience4j_circuitbreaker_not_permitted_calls_total[30s]))",
-     "legendFormat": "{{name}} @ {{instance}}"
-    }
-   ],
-   "description": "Com o circuito ABERTO a chamada nem sai: CallNotPermittedException na hora.",
-   "gridPos": {
-    "x": 0,
-    "y": 39,
-    "w": 12,
-    "h": 8
-   },
-   "id": 16
-  },
-  {
-   "type": "timeseries",
-   "title": "Fallback do dpbAi (regra local no orchestrator)/s",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "reqps"
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "sum by (instance) (rate(resilience4j_retry_calls_total{name=\"dpbAi\", kind=~\"failed_.*\"}[30s]))",
-     "legendFormat": "fallback @ {{instance}}"
-    },
-    {
-     "refId": "B",
-     "expr": "sum by (instance) (rate(resilience4j_retry_calls_total{name=\"dpbAi\", kind=~\"successful_.*\"}[30s]))",
-     "legendFormat": "dpb-ai respondeu @ {{instance}}"
-    }
-   ],
-   "description": "Quando o Retry desiste (falha ou circuito aberto), localRisk calcula o score por regra e o pagamento segue.",
+   "title": "Taxa de erro 5xx (%)",
+   "description": "Sobe com o Chaos Monkey e volta a 0 na recuperação.",
    "gridPos": {
     "x": 12,
-    "y": 39,
+    "y": 6,
     "w": 12,
     "h": 8
    },
-   "id": 17
-  },
-  {
-   "id": 18,
-   "type": "row",
-   "title": "Rate limit, Retry, Bulkhead e Chaos Monkey",
-   "collapsed": false,
-   "gridPos": {
-    "x": 0,
-    "y": 47,
-    "w": 24,
-    "h": 1
-   },
-   "panels": []
-  },
-  {
-   "type": "timeseries",
-   "title": "Rate limit do API Gateway (Redis): aceitas x barradas (429)",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
    },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "100 * (sum(rate(spring_cloud_gateway_requests_seconds_count{httpStatusCode=~\"5..\"}[30s])) or vector(0)) / clamp_min(sum(rate(spring_cloud_gateway_requests_seconds_count[30s])) or vector(0), 0.001)",
+     "legendFormat": "erros 5xx"
+    }
+   ],
    "fieldConfig": {
     "defaults": {
-     "unit": "reqps",
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "transparent",
-        "value": null
-       },
-       {
-        "color": "red",
-        "value": 10
-       }
-      ]
-     },
+     "unit": "percent",
+     "noValue": "0",
      "custom": {
-      "thresholdsStyle": {
-       "mode": "dashed"
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
       },
-      "axisSoftMax": 12
-     }
+      "spanNulls": true
+     },
+     "min": 0,
+     "max": 100
     },
     "overrides": [
      {
       "matcher": {
        "id": "byName",
-       "options": "barradas (429)"
+       "options": "erros 5xx"
       },
       "properties": [
        {
@@ -945,7 +607,746 @@
         }
        }
       ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 10,
+   "type": "state-timeline",
+   "title": "Instâncias no ar",
+   "description": "Coleta do Prometheus em cada instância (1 s).",
+   "gridPos": {
+    "x": 0,
+    "y": 14,
+    "w": 10,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "up{instance=\"10.0.1.20:8000\"}",
+     "legendFormat": "api-gateway :8000"
+    },
+    {
+     "refId": "B",
+     "expr": "up{instance=\"10.0.1.30:8100\"}",
+     "legendFormat": "orchestrator :8100"
+    },
+    {
+     "refId": "C",
+     "expr": "up{instance=\"10.0.1.30:8101\"}",
+     "legendFormat": "orchestrator :8101"
+    },
+    {
+     "refId": "D",
+     "expr": "up{instance=\"10.0.1.30:8300\"}",
+     "legendFormat": "dpb-ai :8300"
+    },
+    {
+     "refId": "E",
+     "expr": "up{instance=\"10.0.1.30:8301\"}",
+     "legendFormat": "dpb-ai :8301"
+    },
+    {
+     "refId": "F",
+     "expr": "up{instance=\"10.0.1.30:8500\"}",
+     "legendFormat": "mcp-server :8500"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "noValue": null,
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "FORA",
+         "color": "red",
+         "index": 0
+        },
+        "1": {
+         "text": "NO AR",
+         "color": "green",
+         "index": 1
+        }
+       }
+      }
+     ],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
      },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "green"
+     },
+     "custom": {
+      "fillOpacity": 85,
+      "lineWidth": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "showValue": "auto",
+    "mergeValues": true,
+    "rowHeight": 0.85,
+    "alignValue": "center",
+    "legend": {
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "single"
+    }
+   }
+  },
+  {
+   "id": 11,
+   "type": "state-timeline",
+   "title": "Circuit breakers (Resilience4j no orchestrator)",
+   "description": "validation = Lambda; dpbAi = GraphQL no dpb-ai; legacy = DPB unidade 2.",
+   "gridPos": {
+    "x": 10,
+    "y": 14,
+    "w": 14,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max(resilience4j_circuitbreaker_state{name=\"validation\",instance=\"10.0.1.30:8100\",state=~\"open|forced_open\"}) * 2 + max(resilience4j_circuitbreaker_state{name=\"validation\",instance=\"10.0.1.30:8100\",state=\"half_open\"})",
+     "legendFormat": "validation - orchestrator 1"
+    },
+    {
+     "refId": "B",
+     "expr": "max(resilience4j_circuitbreaker_state{name=\"validation\",instance=\"10.0.1.30:8101\",state=~\"open|forced_open\"}) * 2 + max(resilience4j_circuitbreaker_state{name=\"validation\",instance=\"10.0.1.30:8101\",state=\"half_open\"})",
+     "legendFormat": "validation - orchestrator 2"
+    },
+    {
+     "refId": "C",
+     "expr": "max(resilience4j_circuitbreaker_state{name=\"dpbAi\",instance=\"10.0.1.30:8100\",state=~\"open|forced_open\"}) * 2 + max(resilience4j_circuitbreaker_state{name=\"dpbAi\",instance=\"10.0.1.30:8100\",state=\"half_open\"})",
+     "legendFormat": "dpbAi - orchestrator 1"
+    },
+    {
+     "refId": "D",
+     "expr": "max(resilience4j_circuitbreaker_state{name=\"dpbAi\",instance=\"10.0.1.30:8101\",state=~\"open|forced_open\"}) * 2 + max(resilience4j_circuitbreaker_state{name=\"dpbAi\",instance=\"10.0.1.30:8101\",state=\"half_open\"})",
+     "legendFormat": "dpbAi - orchestrator 2"
+    },
+    {
+     "refId": "E",
+     "expr": "max(resilience4j_circuitbreaker_state{name=\"legacy\",instance=\"10.0.1.30:8100\",state=~\"open|forced_open\"}) * 2 + max(resilience4j_circuitbreaker_state{name=\"legacy\",instance=\"10.0.1.30:8100\",state=\"half_open\"})",
+     "legendFormat": "legacy - orchestrator 1"
+    },
+    {
+     "refId": "F",
+     "expr": "max(resilience4j_circuitbreaker_state{name=\"legacy\",instance=\"10.0.1.30:8101\",state=~\"open|forced_open\"}) * 2 + max(resilience4j_circuitbreaker_state{name=\"legacy\",instance=\"10.0.1.30:8101\",state=\"half_open\"})",
+     "legendFormat": "legacy - orchestrator 2"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "noValue": null,
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "FECHADO",
+         "color": "green",
+         "index": 0
+        },
+        "1": {
+         "text": "MEIO ABERTO",
+         "color": "yellow",
+         "index": 1
+        },
+        "2": {
+         "text": "ABERTO",
+         "color": "red",
+         "index": 2
+        }
+       }
+      }
+     ],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "green"
+     },
+     "custom": {
+      "fillOpacity": 85,
+      "lineWidth": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "showValue": "auto",
+    "mergeValues": true,
+    "rowHeight": 0.85,
+    "alignValue": "center",
+    "legend": {
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "single"
+    }
+   }
+  },
+  {
+   "id": 12,
+   "type": "row",
+   "title": "Itens 9 a 12 - Padrões de resiliência",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 22,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 13,
+   "type": "timeseries",
+   "title": "Taxa de falha por circuit breaker (%)",
+   "description": "O circuito abre quando a taxa passa do limite.",
+   "gridPos": {
+    "x": 0,
+    "y": 23,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max(resilience4j_circuitbreaker_failure_rate{name=\"validation\",instance=\"10.0.1.30:8100\"}) >= 0",
+     "legendFormat": "validation - orchestrator 1"
+    },
+    {
+     "refId": "B",
+     "expr": "max(resilience4j_circuitbreaker_failure_rate{name=\"validation\",instance=\"10.0.1.30:8101\"}) >= 0",
+     "legendFormat": "validation - orchestrator 2"
+    },
+    {
+     "refId": "C",
+     "expr": "max(resilience4j_circuitbreaker_failure_rate{name=\"dpbAi\",instance=\"10.0.1.30:8100\"}) >= 0",
+     "legendFormat": "dpbAi - orchestrator 1"
+    },
+    {
+     "refId": "D",
+     "expr": "max(resilience4j_circuitbreaker_failure_rate{name=\"dpbAi\",instance=\"10.0.1.30:8101\"}) >= 0",
+     "legendFormat": "dpbAi - orchestrator 2"
+    },
+    {
+     "refId": "E",
+     "expr": "max(resilience4j_circuitbreaker_failure_rate{name=\"legacy\",instance=\"10.0.1.30:8100\"}) >= 0",
+     "legendFormat": "legacy - orchestrator 1"
+    },
+    {
+     "refId": "F",
+     "expr": "max(resilience4j_circuitbreaker_failure_rate{name=\"legacy\",instance=\"10.0.1.30:8101\"}) >= 0",
+     "legendFormat": "legacy - orchestrator 2"
+    },
+    {
+     "refId": "G",
+     "expr": "vector(50)",
+     "legendFormat": "limite de abertura (50%)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "noValue": "0",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      },
+      "spanNulls": true
+     },
+     "min": 0,
+     "max": 100
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "limite de abertura (50%)"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "red"
+        }
+       },
+       {
+        "id": "custom.fillOpacity",
+        "value": 0
+       },
+       {
+        "id": "custom.lineStyle",
+        "value": {
+         "fill": "dash",
+         "dash": [
+          10,
+          10
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 14,
+   "type": "timeseries",
+   "title": "Fast-fail: barradas pelo circuito aberto/s",
+   "description": "Com o circuito aberto a chamada falha na hora, sem esperar o serviço.",
+   "gridPos": {
+    "x": 8,
+    "y": 23,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (name) (rate(resilience4j_circuitbreaker_not_permitted_calls_total[30s]))",
+     "legendFormat": "{{name}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "noValue": "0",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      },
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 15,
+   "type": "timeseries",
+   "title": "Fallback do dpbAi/s",
+   "description": "Sem o dpb-ai, o orchestrator calcula o score por regra local.",
+   "gridPos": {
+    "x": 16,
+    "y": 23,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(rate(resilience4j_retry_calls_total{name=\"dpbAi\", kind=~\"failed_.*\"}[30s])) or vector(0)",
+     "legendFormat": "fallback (regra local)"
+    },
+    {
+     "refId": "B",
+     "expr": "sum(rate(resilience4j_retry_calls_total{name=\"dpbAi\", kind=~\"successful_.*\"}[30s])) or vector(0)",
+     "legendFormat": "dpb-ai respondeu"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "noValue": "0",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      },
+      "spanNulls": true
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "fallback (regra local)"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "dpb-ai respondeu"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "green"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 16,
+   "type": "timeseries",
+   "title": "Retry: chamadas/s que precisaram repetir",
+   "description": "Retry com backoff exponencial em validation e dpbAi.",
+   "gridPos": {
+    "x": 0,
+    "y": 31,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (name) (rate(resilience4j_retry_calls_total{kind=~\".*_with_retry\"}[30s]))",
+     "legendFormat": "{{name}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "noValue": "0",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      },
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 17,
+   "type": "timeseries",
+   "title": "Bulkhead: vagas livres",
+   "description": "Chamadas simultâneas permitidas para o dpb-ai e para o legado.",
+   "gridPos": {
+    "x": 8,
+    "y": 31,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "min by (name) (resilience4j_bulkhead_available_concurrent_calls)",
+     "legendFormat": "{{name}} livres"
+    },
+    {
+     "refId": "B",
+     "expr": "max by (name) (resilience4j_bulkhead_max_allowed_concurrent_calls)",
+     "legendFormat": "{{name}} máximo"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "noValue": "0",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      },
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 18,
+   "type": "timeseries",
+   "title": "Rate limiter do cliente dpbAi: permissões",
+   "description": "Permissões restantes no ciclo do rate limiter do orchestrator para o dpb-ai.",
+   "gridPos": {
+    "x": 16,
+    "y": 31,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "min(resilience4j_ratelimiter_available_permissions{instance=\"10.0.1.30:8100\"})",
+     "legendFormat": "orchestrator 1"
+    },
+    {
+     "refId": "B",
+     "expr": "min(resilience4j_ratelimiter_available_permissions{instance=\"10.0.1.30:8101\"})",
+     "legendFormat": "orchestrator 2"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "noValue": "0",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      },
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 19,
+   "type": "timeseries",
+   "title": "Chaos Monkey: ataques/s",
+   "description": "Ataques injetados pelo Chaos Monkey for Spring Boot.",
+   "gridPos": {
+    "x": 0,
+    "y": 39,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (application) (rate(chaos_monkey_assault_exception_count_total[30s]))",
+     "legendFormat": "exceção {{application}}"
+    },
+    {
+     "refId": "B",
+     "expr": "sum by (application) (rate(chaos_monkey_assault_latency_count_total[30s]))",
+     "legendFormat": "latência {{application}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "noValue": "0",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      },
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 20,
+   "type": "timeseries",
+   "title": "Item 3 - Rate limit do API Gateway (Redis)",
+   "description": "Token bucket: 10 req/s de reposição e rajada de 20 por lojista.",
+   "gridPos": {
+    "x": 12,
+    "y": 39,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(rate(spring_cloud_gateway_requests_seconds_count{httpStatusCode!=\"429\"}[30s])) or vector(0)",
+     "legendFormat": "aceitas"
+    },
+    {
+     "refId": "B",
+     "expr": "sum(rate(spring_cloud_gateway_requests_seconds_count{httpStatusCode=\"429\"}[30s])) or vector(0)",
+     "legendFormat": "barradas (429)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "noValue": "0",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      },
+      "spanNulls": true
+     }
+    },
+    "overrides": [
      {
       "matcher": {
        "id": "byName",
@@ -960,162 +1361,156 @@
         }
        }
       ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "barradas (429)"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
      }
     ]
    },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "sum(rate(spring_cloud_gateway_requests_seconds_count{httpStatusCode!=\"429\"}[30s]))",
-     "legendFormat": "aceitas"
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
     },
-    {
-     "refId": "B",
-     "expr": "sum(rate(spring_cloud_gateway_requests_seconds_count{httpStatusCode=\"429\"}[30s])) or vector(0)",
-     "legendFormat": "barradas (429)"
+    "tooltip": {
+     "mode": "multi"
     }
-   ],
-   "description": "RequestRateLimiter por IP: 10 req/s de reposicao e rajada de 20 (03-rate-limit.sh).",
+   }
+  },
+  {
+   "id": 21,
+   "type": "row",
+   "title": "Itens 5 e 6 - GraphQL e HTTP Interface",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 47,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 22,
+   "type": "timeseries",
+   "title": "Chamadas de saída/s por destino",
+   "description": "Clientes @HttpExchange (Lambda, legado) e HttpGraphQlClient (dpb-ai).",
    "gridPos": {
     "x": 0,
     "y": 48,
     "w": 12,
     "h": 8
    },
-   "id": 19
-  },
-  {
-   "id": 20,
-   "type": "timeseries",
-   "title": "Rate Limiter do cliente dpbAi (orchestrator): permissoes livres",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
    },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "label_replace(label_replace(label_replace(sum by (application, client_name, status) (rate(http_client_requests_seconds_count{client_name!~\"server1|server2|none\"}[30s])), \"client_name\", \"Lambda\", \"client_name\", \".*lambda-url.*\"), \"client_name\", \"legado\", \"client_name\", \"10.0.1.10\"), \"client_name\", \"dpb-ai (GraphQL)\", \"client_name\", \"dpb-ai\")",
+     "legendFormat": "{{application}} -> {{client_name}} {{status}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "noValue": "0",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      },
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 23,
+   "type": "timeseries",
+   "title": "GraphQL no dpb-ai: requisições/s",
+   "description": "riskAssessment (pagamento) e chat (assistente).",
    "gridPos": {
     "x": 12,
     "y": 48,
     "w": 12,
     "h": 8
    },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "short"
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "min by (name, instance) (resilience4j_ratelimiter_available_permissions)",
-     "legendFormat": "{{name}} @ {{instance}}"
-    }
-   ]
-  },
-  {
-   "id": 21,
-   "type": "timeseries",
-   "title": "Retry: chamadas/s por resultado",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
    },
-   "gridPos": {
-    "x": 0,
-    "y": 56,
-    "w": 8,
-    "h": 8
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "reqps"
-    },
-    "overrides": []
-   },
    "targets": [
     {
      "refId": "A",
-     "expr": "sum by (name, kind) (rate(resilience4j_retry_calls_total[1m]))",
-     "legendFormat": "{{name}} {{kind}}"
+     "expr": "sum by (graphql_operation_type, graphql_outcome) (rate(graphql_request_seconds_count[30s]))",
+     "legendFormat": "{{graphql_operation_type}} {{graphql_outcome}}"
     }
    ],
-   "description": "successful_with_retry: deu certo na nova tentativa; failed_with_retry: esgotou e caiu no fallback."
-  },
-  {
-   "id": 22,
-   "type": "timeseries",
-   "title": "Bulkhead: vagas livres",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "x": 8,
-    "y": 56,
-    "w": 8,
-    "h": 8
-   },
    "fieldConfig": {
     "defaults": {
-     "unit": "short"
+     "unit": "reqps",
+     "noValue": "0",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      },
+      "spanNulls": true
+     }
     },
     "overrides": []
    },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "min by (name) (resilience4j_bulkhead_available_concurrent_calls)",
-     "legendFormat": "{{name}} livres"
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
     },
-    {
-     "refId": "B",
-     "expr": "max by (name) (resilience4j_bulkhead_max_allowed_concurrent_calls)",
-     "legendFormat": "{{name}} maximo"
+    "tooltip": {
+     "mode": "multi"
     }
-   ]
-  },
-  {
-   "id": 23,
-   "type": "timeseries",
-   "title": "Chaos Monkey: ataques/s",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "x": 16,
-    "y": 56,
-    "w": 8,
-    "h": 8
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "reqps"
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "sum by (application) (rate(chaos_monkey_assault_exception_count_total[1m]))",
-     "legendFormat": "excecao {{application}}"
-    },
-    {
-     "refId": "B",
-     "expr": "sum by (application) (rate(chaos_monkey_assault_latency_count_total[1m]))",
-     "legendFormat": "latencia {{application}}"
-    }
-   ],
-   "description": "Ligado por POST /actuator/chaosmonkey/enable; ataca 1 a cada 5 chamadas."
+   }
   },
   {
    "id": 24,
    "type": "row",
-   "title": "Servicos, Eureka e dependencias",
+   "title": "Itens 13 e 14 - Spring AI (Bedrock, RAG, MCP, memória)",
    "collapsed": false,
    "gridPos": {
     "x": 0,
-    "y": 64,
+    "y": 56,
     "w": 24,
     "h": 1
    },
@@ -1124,241 +1519,122 @@
   {
    "id": 25,
    "type": "timeseries",
-   "title": "Latencia por rota (media e maxima)",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "x": 0,
-    "y": 65,
-    "w": 24,
-    "h": 6
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "s"
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "sum by (routeId) (rate(spring_cloud_gateway_requests_seconds_sum[1m])) / sum by (routeId) (rate(spring_cloud_gateway_requests_seconds_count[1m]))",
-     "legendFormat": "media {{routeId}}"
-    },
-    {
-     "refId": "B",
-     "expr": "max by (routeId) (spring_cloud_gateway_requests_seconds_max)",
-     "legendFormat": "max {{routeId}}"
-    }
-   ]
-  },
-  {
-   "id": 26,
-   "type": "timeseries",
-   "title": "Chamadas de saida/s (HTTP Interface/GraphQL: legado, Lambda, dpb-ai)",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "x": 0,
-    "y": 71,
-    "w": 12,
-    "h": 8
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "reqps"
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "label_replace(label_replace(sum by (application, client_name, status) (rate(http_client_requests_seconds_count{client_name!~\"server1|server2|none\"}[1m])), \"client_name\", \"lambda (validacao)\", \"client_name\", \".*lambda-url.*\"), \"client_name\", \"DPB legado\", \"client_name\", \"10\\\\.0\\\\.1\\\\.10|localhost\")",
-     "legendFormat": "{{application}} -> {{client_name}} {{status}}"
-    }
-   ]
-  },
-  {
-   "id": 27,
-   "type": "timeseries",
-   "title": "Latencia media das chamadas de saida",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "x": 12,
-    "y": 71,
-    "w": 12,
-    "h": 8
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "s"
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "label_replace(label_replace(sum by (application, client_name) (rate(http_client_requests_seconds_sum{client_name!~\"server1|server2|none\"}[1m])) / sum by (application, client_name) (rate(http_client_requests_seconds_count{client_name!~\"server1|server2|none\"}[1m])), \"client_name\", \"lambda (validacao)\", \"client_name\", \".*lambda-url.*\"), \"client_name\", \"DPB legado\", \"client_name\", \"10\\\\.0\\\\.1\\\\.10|localhost\")",
-     "legendFormat": "{{application}} -> {{client_name}}"
-    }
-   ]
-  },
-  {
-   "id": 28,
-   "type": "timeseries",
-   "title": "Requisicoes/s recebidas por servico e status",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "x": 0,
-    "y": 79,
-    "w": 12,
-    "h": 8
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "reqps"
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "sum by (application, status) (rate(http_server_requests_seconds_count{uri!~\"/actuator.*\"}[1m]))",
-     "legendFormat": "{{application}} {{status}}"
-    }
-   ]
-  },
-  {
-   "id": 29,
-   "type": "timeseries",
-   "title": "GraphQL no dpb-ai: requisicoes/s por resultado",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "x": 12,
-    "y": 79,
-    "w": 12,
-    "h": 8
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "reqps"
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "sum by (graphql_operation_type, graphql_outcome) (rate(graphql_request_seconds_count[1m]))",
-     "legendFormat": "{{graphql_operation_type}} {{graphql_outcome}}"
-    }
-   ]
-  },
-  {
-   "id": 30,
-   "type": "row",
-   "title": "Spring AI: Bedrock, RAG e MCP",
-   "collapsed": false,
-   "gridPos": {
-    "x": 0,
-    "y": 87,
-    "w": 24,
-    "h": 1
-   },
-   "panels": []
-  },
-  {
-   "id": 31,
-   "type": "timeseries",
    "title": "LLM e embeddings: chamadas/s",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
+   "description": "",
    "gridPos": {
     "x": 0,
-    "y": 88,
+    "y": 57,
     "w": 6,
     "h": 8
    },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "reqps"
-    },
-    "overrides": []
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
    },
    "targets": [
     {
      "refId": "A",
      "expr": "sum by (gen_ai_request_model) (rate(gen_ai_client_operation_seconds_count[1m]))",
-     "legendFormat": "chat {{gen_ai_request_model}}"
+     "legendFormat": "{{gen_ai_request_model}}"
     },
     {
      "refId": "B",
      "expr": "sum(rate(bedrock_embedding_seconds_count[1m]))",
      "legendFormat": "embedding Titan"
     }
-   ]
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "noValue": "0",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      },
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
   },
   {
-   "id": 32,
+   "id": 26,
    "type": "timeseries",
-   "title": "LLM: latencia media",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
+   "title": "LLM: latência média",
+   "description": "",
    "gridPos": {
     "x": 6,
-    "y": 88,
+    "y": 57,
     "w": 6,
     "h": 8
    },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "s"
-    },
-    "overrides": []
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "sum by (gen_ai_request_model) (rate(gen_ai_client_operation_seconds_sum[1m])) / sum by (gen_ai_request_model) (rate(gen_ai_client_operation_seconds_count[1m]))",
+     "expr": "sum by (gen_ai_request_model) (rate(gen_ai_client_operation_seconds_sum[1m])) / clamp_min(sum by (gen_ai_request_model) (rate(gen_ai_client_operation_seconds_count[1m])), 0.001)",
      "legendFormat": "{{gen_ai_request_model}}"
     }
-   ]
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "noValue": "0",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      },
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
   },
   {
-   "id": 33,
+   "id": 27,
    "type": "timeseries",
    "title": "Ferramentas MCP chamadas/s",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
+   "description": "",
    "gridPos": {
     "x": 12,
-    "y": 88,
+    "y": 57,
     "w": 6,
     "h": 8
    },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "reqps"
-    },
-    "overrides": []
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
    },
    "targets": [
     {
@@ -1367,27 +1643,48 @@
      "legendFormat": "{{spring_ai_tool_definition_name}}"
     }
    ],
-   "description": "saldo, extrato e cotar_taxa: dpb-mcp-server (MCP proprio); fetch: mcp-server-fetch (terceiro)."
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "noValue": "0",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      },
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
   },
   {
-   "id": 34,
+   "id": 28,
    "type": "timeseries",
-   "title": "RAG: operacoes no pgvector/s",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
+   "title": "RAG: consultas ao pgvector/s",
+   "description": "",
    "gridPos": {
     "x": 18,
-    "y": 88,
+    "y": 57,
     "w": 6,
     "h": 8
    },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "reqps"
-    },
-    "overrides": []
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
    },
    "targets": [
     {
@@ -1396,27 +1693,48 @@
      "legendFormat": "{{db_operation_name}}"
     }
    ],
-   "description": "query: busca do QuestionAnswerAdvisor; add: ingestao das politicas na subida."
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "noValue": "0",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      },
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
   },
   {
-   "id": 35,
+   "id": 29,
    "type": "timeseries",
-   "title": "Tokens/min por tipo",
+   "title": "Tokens/min",
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 65,
+    "w": 24,
+    "h": 7
+   },
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
-   },
-   "gridPos": {
-    "x": 0,
-    "y": 96,
-    "w": 12,
-    "h": 8
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "short"
-    },
-    "overrides": []
    },
    "targets": [
     {
@@ -1424,104 +1742,34 @@
      "expr": "sum by (gen_ai_token_type) (rate(gen_ai_client_token_usage_total{gen_ai_token_type!=\"total\"}[1m])) * 60",
      "legendFormat": "{{gen_ai_token_type}}"
     }
-   ]
-  },
-  {
-   "id": 36,
-   "type": "timeseries",
-   "title": "Advisors: tempo medio (memoria, RAG, ferramentas)",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "x": 12,
-    "y": 96,
-    "w": 12,
-    "h": 8
-   },
+   ],
    "fieldConfig": {
     "defaults": {
-     "unit": "s"
+     "unit": "short",
+     "noValue": "0",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      },
+      "spanNulls": true
+     }
     },
     "overrides": []
    },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "sum by (spring_ai_advisor_name) (rate(spring_ai_advisor_seconds_sum{spring_ai_advisor_name=~\"Message.*|Question.*|Tool.*\"}[1m])) / sum by (spring_ai_advisor_name) (rate(spring_ai_advisor_seconds_count{spring_ai_advisor_name=~\"Message.*|Question.*|Tool.*\"}[1m]))",
-     "legendFormat": "{{spring_ai_advisor_name}}"
-    }
-   ]
-  },
-  {
-   "id": 37,
-   "type": "row",
-   "title": "JVM",
-   "collapsed": false,
-   "gridPos": {
-    "x": 0,
-    "y": 104,
-    "w": 24,
-    "h": 1
-   },
-   "panels": []
-  },
-  {
-   "id": 38,
-   "type": "timeseries",
-   "title": "Heap usado",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "x": 0,
-    "y": 105,
-    "w": 12,
-    "h": 8
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "bytes"
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
     },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "sum by (application, instance) (jvm_memory_used_bytes{area=\"heap\"})",
-     "legendFormat": "{{application}} {{instance}}"
+    "tooltip": {
+     "mode": "multi"
     }
-   ]
-  },
-  {
-   "id": 39,
-   "type": "timeseries",
-   "title": "CPU do processo",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "prometheus"
-   },
-   "gridPos": {
-    "x": 12,
-    "y": 105,
-    "w": 12,
-    "h": 8
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "percentunit"
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "max by (application, instance) (process_cpu_usage)",
-     "legendFormat": "{{application}} {{instance}}"
-    }
-   ]
+   }
   }
  ]
 }
