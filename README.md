@@ -115,17 +115,17 @@ Serviços em volta do legado (12 fatores em [docs/doze-fatores.md](docs/doze-fat
 | `dpb-mcp-server` | 8500 | Ferramentas MCP `saldo`, `extrato` e `cotar_taxa` |
 | `dpb-validation-function` | 8400 (local) | Validação do cartão; na AWS roda no Lambda |
 
-Local (precisa de `127.0.0.1 server1 server2` no `/etc/hosts`, `uvx` no PATH, credenciais AWS para o Bedrock e `VAULT_TOKEN` e `DPB_DB_PASSWORD` exportados):
+Local (precisa de Docker, `uvx` e credenciais AWS para o Bedrock). O `make spring` gera os segredos de desenvolvimento em `.run/dev.env`, adiciona `server1 server2` ao `/etc/hosts` se faltar (pede sudo), sobe o `docker compose` (Vault, Postgres/pgvector, Redis, Zipkin, Prometheus :9091, Grafana :3000), grava os segredos no Vault e sobe os serviços:
 
 ```bash
-docker compose up -d            # Vault, Postgres/pgvector, Redis, Zipkin, Prometheus (9091), Grafana (3000)
-VAULT_ADDR=http://127.0.0.1:8200 bash scripts/vault-secrets.sh
 make run spring
 curl -X POST localhost:8000/payments -H 'Content-Type: application/json' -d '{"mid":"100202604812345","operation":"PAYMENT","cardNumber":"5555555555554444","expMonth":12,"expYear":2028,"amount":3300,"installments":1}'
-jmeter -n -t scripts/dpb-u3-load-test.jmx -JTHREADS=6 -JDURATION=120 -JRPM=480 -l out.jtl  # RPM somado; o gateway limita 10 req/s por IP
+jmeter -n -t scripts/dpb-u3-load-test.jmx -JTHREADS=6 -JDURATION=120 -JRPM=480 -l out.jtl
 ```
 
-Knee e Usable Capacity: `scripts/knee.sh <ip da infra>` e `python3 scripts/knee.py knee/step-*.jtl` (com o rate limit do gateway levantado; ver o cabeçalho do script).
+Demonstrações na AWS: [scripts/demo/README.md](scripts/demo/README.md) (scripts numerados e coleção do Insomnia).
+
+Knee e Usable Capacity: `scripts/demo/11-knee.sh <ip da infra>` e `python3 scripts/demo/11-knee.py knee/step-*.jtl` (com o rate limit do gateway levantado durante a medição).
 
 AWS: `cloud/deploy.sh` (Terraform mais deploy dos jars; o Config Server lê o GitHub, então commite `dpb-config-repo/` antes).
 
