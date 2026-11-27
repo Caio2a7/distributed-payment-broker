@@ -5,3 +5,9 @@ SSH_OPTS=(-i "$ROOT/cloud/dpb-key.pem" -o StrictHostKeyChecking=no -o LogLevel=E
 JMETER_OPTS=(-Jsave_automatically_before_run=false -JjmeterPlugin.customColorsDispatcher=custompalette -JjmeterPlugin.customColorsDispatcher.options=D62728,2CA02C)
 infra() { ssh "${SSH_OPTS[@]}" "ec2-user@$INFRA" "$@"; }
 apps() { ssh "${SSH_OPTS[@]}" "ec2-user@$APPS" "$@"; }
+rate_limit() {
+  infra "sed -i 's/^RATE_LIMIT_REPLENISH=.*/RATE_LIMIT_REPLENISH=$1/; s/^RATE_LIMIT_BURST=.*/RATE_LIMIT_BURST=$2/' dpb.env
+    sudo systemctl restart dpb-api-gateway
+    until [ \"\$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/payments)\" = 405 ]; do sleep 2; done
+    echo 'rate limit do gateway: $1 req/s, burst $2'"
+}
