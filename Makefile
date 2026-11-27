@@ -8,7 +8,7 @@ DEV_ENV = $(RUN)/dev.env
 -include $(DEV_ENV)
 export VAULT_TOKEN DPB_DB_PASSWORD
 
-.PHONY: build run spring infra stop
+.PHONY: build run spring infra stop eureka config api-gateway validation mcp ai orchestrator
 
 build:
 	mvn -q clean package
@@ -33,16 +33,35 @@ infra: $(DEV_ENV)
 	@docker compose up -d
 	@scripts/vault-secrets.sh
 
-spring: $(SPRING_JARS) infra
-	@for n in 1 2; do java -jar dpb-eureka-server/target/dpb-eureka-server-1.0.0.jar --spring.profiles.active=server$$n > $(RUN)/eureka$$n.log 2>&1 & echo $$! > $(RUN)/eureka$$n.pid; done
-	@java -jar dpb-config-server/target/dpb-config-server-1.0.0.jar > $(RUN)/config.log 2>&1 & echo $$! > $(RUN)/config.pid
-	@until curl -sf localhost:8888/actuator/health >/dev/null; do sleep 1; done
-	@java -jar dpb-api-gateway/target/dpb-api-gateway-1.0.0.jar > $(RUN)/api-gateway.log 2>&1 & echo $$! > $(RUN)/api-gateway.pid
-	@java -jar dpb-validation-function/target/dpb-validation-function-1.0.0-aws.jar > $(RUN)/validation.log 2>&1 & echo $$! > $(RUN)/validation.pid
-	@java -jar dpb-mcp-server/target/dpb-mcp-server-1.0.0.jar > $(RUN)/mcp.log 2>&1 & echo $$! > $(RUN)/mcp.pid
-	@until curl -sf localhost:8500/actuator/health >/dev/null; do sleep 1; done
-	@java -jar dpb-ai/target/dpb-ai-1.0.0.jar > $(RUN)/ai.log 2>&1 & echo $$! > $(RUN)/ai.pid
-	@for p in 8100 8101; do PORT=$$p java -jar dpb-orchestrator/target/dpb-orchestrator-1.0.0.jar > $(RUN)/orchestrator-$$p.log 2>&1 & echo $$! > $(RUN)/orchestrator-$$p.pid; done
+start = java -jar $(1) $(3) > $(RUN)/$(2).log 2>&1 & echo $$! > $(RUN)/$(2).pid
+healthy = until curl -sf localhost:$(1)/actuator/health >/dev/null; do sleep 1; done
+
+eureka: $(SPRING_JARS) infra
+	@$(call start,dpb-eureka-server/target/dpb-eureka-server-1.0.0.jar,eureka1,--spring.profiles.active=server1)
+	@$(call start,dpb-eureka-server/target/dpb-eureka-server-1.0.0.jar,eureka2,--spring.profiles.active=server2)
+
+config: eureka
+	@$(call start,dpb-config-server/target/dpb-config-server-1.0.0.jar,config)
+	@$(call healthy,8888)
+
+api-gateway: config
+	@$(call start,dpb-api-gateway/target/dpb-api-gateway-1.0.0.jar,api-gateway)
+
+validation: $(SPRING_JARS)
+	@$(call start,dpb-validation-function/target/dpb-validation-function-1.0.0-aws.jar,validation)
+
+mcp: config
+	@$(call start,dpb-mcp-server/target/dpb-mcp-server-1.0.0.jar,mcp)
+	@$(call healthy,8500)
+
+ai: mcp
+	@$(call start,dpb-ai/target/dpb-ai-1.0.0.jar,ai)
+
+orchestrator: config validation
+	@$(call start,dpb-orchestrator/target/dpb-orchestrator-1.0.0.jar,orchestrator1,--server.port=8100)
+	@$(call start,dpb-orchestrator/target/dpb-orchestrator-1.0.0.jar,orchestrator2,--server.port=8101)
+
+spring: api-gateway ai orchestrator
 	@echo "spring rodando; logs em $(RUN)/*.log"
 
 stop:
