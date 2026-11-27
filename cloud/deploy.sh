@@ -22,7 +22,7 @@ AUTH_IPS=($(terraform -chdir="$CLOUD_DIR" output -json authorizer_public_ips | g
 INFRA_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw infra_public_ip)
 APPS_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw apps_public_ip)
 GATEWAY_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw gateway_public_ip)
-DADOS_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw dados_public_ip)
+POSTGRES_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw postgres_public_ip)
 VALIDATION_URL=$(terraform -chdir="$CLOUD_DIR" output -raw validation_url)
 INFRA_PRIV=10.0.1.20
 
@@ -39,7 +39,7 @@ for ip in "${AUTH_IPS[@]}"; do wait_ssh "$ip"; done
 wait_ssh "$INFRA_PUB"
 wait_ssh "$APPS_PUB"
 wait_ssh "$GATEWAY_PUB"
-wait_ssh "$DADOS_PUB"
+wait_ssh "$POSTGRES_PUB"
 
 deploy_jar() {
     local ip=$1 jar=$2 cmd=$3 unit=$4 xmx=${5:-384m}
@@ -88,10 +88,10 @@ put_env() {
         | "${SSH[@]}" ec2-user@"$1" "umask 077; cat > /home/ec2-user/dpb.env"
 }
 
-echo "[dados] PostgreSQL + pgvector"
-put_env "$DADOS_PUB" "DPB_DB_PASSWORD=$DPB_DB_PASSWORD
+echo "[postgres] PostgreSQL + pgvector"
+put_env "$POSTGRES_PUB" "DPB_DB_PASSWORD=$DPB_DB_PASSWORD
 "
-"${SSH[@]}" ec2-user@"$DADOS_PUB" '
+"${SSH[@]}" ec2-user@"$POSTGRES_PUB" '
     cloud-init status --wait >/dev/null
     set -a; . /home/ec2-user/dpb.env; set +a
     docker rm -f dpb-postgres >/dev/null 2>&1 || true

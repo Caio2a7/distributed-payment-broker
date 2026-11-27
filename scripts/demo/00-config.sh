@@ -2,7 +2,7 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 INFRA=${INFRA:-$(terraform -chdir="$ROOT/cloud" output -raw infra_public_ip)}
 APPS=${APPS:-$(terraform -chdir="$ROOT/cloud" output -raw apps_public_ip)}
 GATEWAY=${GATEWAY:-$(terraform -chdir="$ROOT/cloud" output -raw gateway_public_ip)}
-DADOS=${DADOS:-$(terraform -chdir="$ROOT/cloud" output -raw dados_public_ip)}
+POSTGRES=${POSTGRES:-$(terraform -chdir="$ROOT/cloud" output -raw postgres_public_ip)}
 LEGADO=${LEGADO:-$(terraform -chdir="$ROOT/cloud" output -raw broker_public_ip)}
 export AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:-us-east-1}
 SSH_OPTS=(-i "$ROOT/cloud/dpb-key.pem" -o StrictHostKeyChecking=no -o LogLevel=ERROR)
@@ -10,7 +10,7 @@ JMETER_OPTS=(-Jsave_automatically_before_run=false -JjmeterPlugin.customColorsDi
 infra() { ssh "${SSH_OPTS[@]}" "ec2-user@$INFRA" "$@"; }
 apps() { ssh "${SSH_OPTS[@]}" "ec2-user@$APPS" "$@"; }
 gw() { ssh "${SSH_OPTS[@]}" "ec2-user@$GATEWAY" "$@"; }
-dados() { ssh "${SSH_OPTS[@]}" "ec2-user@$DADOS" "$@"; }
+pg() { ssh "${SSH_OPTS[@]}" "ec2-user@$POSTGRES" "$@"; }
 legado() { ssh "${SSH_OPTS[@]}" "ec2-user@$LEGADO" "$@"; }
 rate_limit() {
   gw "sed -i 's/^RATE_LIMIT_REPLENISH=.*/RATE_LIMIT_REPLENISH=$1/; s/^RATE_LIMIT_BURST=.*/RATE_LIMIT_BURST=$2/' dpb.env

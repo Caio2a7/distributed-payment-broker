@@ -469,7 +469,7 @@ locals {
   infra_ip     = "10.0.1.20"
   apps_ip      = "10.0.1.30"
   gateway_ip   = "10.0.1.40"
-  dados_ip     = "10.0.1.50"
+  postgres_ip  = "10.0.1.50"
 }
 
 # ============================================================
@@ -586,11 +586,11 @@ resource "aws_instance" "gateway" {
   }
 }
 
-resource "aws_instance" "dados" {
+resource "aws_instance" "postgres" {
   ami                    = data.aws_ami.al2023.id
   instance_type          = "t3.small"
   subnet_id              = aws_subnet.dpb_subnet.id
-  private_ip             = local.dados_ip
+  private_ip             = local.postgres_ip
   vpc_security_group_ids = [aws_security_group.internal_sg.id]
   key_name               = aws_key_pair.dpb_key_pair.key_name
   metadata_options {
@@ -603,8 +603,8 @@ resource "aws_instance" "dados" {
   }
 
   tags = {
-    Name = "dpb-dados"
-    Role = "dados"
+    Name = "dpb-postgres"
+    Role = "postgres"
   }
 }
 
@@ -731,8 +731,8 @@ output "gateway_public_ip" {
   value       = aws_instance.gateway.public_ip
 }
 
-output "dados_public_ip" {
-  value = aws_instance.dados.public_ip
+output "postgres_public_ip" {
+  value = aws_instance.postgres.public_ip
 }
 
 output "apps_public_ip" {
@@ -753,7 +753,7 @@ output "ssh_commands" {
       infra       = "ssh -i dpb-key.pem ec2-user@${aws_instance.infra.public_ip}"
       apps        = "ssh -i dpb-key.pem ec2-user@${aws_instance.apps.public_ip}"
       api_gateway = "ssh -i dpb-key.pem ec2-user@${aws_instance.gateway.public_ip}"
-      dados       = "ssh -i dpb-key.pem ec2-user@${aws_instance.dados.public_ip}"
+      postgres    = "ssh -i dpb-key.pem ec2-user@${aws_instance.postgres.public_ip}"
     },
     { for idx, ip in aws_instance.authorizer[*].public_ip : "authorizer_${idx + 1}" => "ssh -i dpb-key.pem ec2-user@${ip}" }
   )
