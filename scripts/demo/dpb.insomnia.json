@@ -1,0 +1,806 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-12-05T16:33:29Z",
+  "__export_source": "insomnia.desktop.app:v12.5.0",
+  "resources": [
+    {
+      "_id": "wrk_dpbunidade3",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "DPB - Unidade 3",
+      "description": "Demonstracoes da unidade 3; ordem em scripts/demo/README.md",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_dpbunidade3",
+      "_type": "environment",
+      "parentId": "wrk_dpbunidade3",
+      "name": "Base Environment",
+      "data": {
+        "infra": "32.200.98.212",
+        "gateway": "http://32.200.98.212:8000",
+        "mid": "100202607965432",
+        "orq1": "http://localhost:8100",
+        "orq2": "http://localhost:8101",
+        "ai": "http://localhost:8300",
+        "mcp": "http://localhost:8500",
+        "lambda": "https://x757cpf6ygxa6jwznuqk57tobm0mmvbz.lambda-url.us-east-1.on.aws/"
+      }
+    },
+    {
+      "_id": "jar_dpbunidade3",
+      "_type": "cookie_jar",
+      "parentId": "wrk_dpbunidade3",
+      "name": "Default Jar",
+      "cookies": []
+    },
+    {
+      "_id": "fld_dpb01",
+      "_type": "request_group",
+      "parentId": "wrk_dpbunidade3",
+      "name": "01 Pagamentos (API Gateway)",
+      "description": "Fluxo principal: gateway -> orchestrator -> Lambda -> dpb-ai (GraphQL) -> legado.",
+      "metaSortKey": 1,
+      "environment": {}
+    },
+    {
+      "_id": "req_dpb0101",
+      "_type": "request",
+      "parentId": "fld_dpb01",
+      "name": "01 Aprovado pela regra (R$ 33,00)",
+      "method": "POST",
+      "url": "{{ _.gateway }}/payments",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"mid\": \"{{ _.mid }}\",\n  \"operation\": \"PAYMENT\",\n  \"cardNumber\": \"4111111111111111\",\n  \"expMonth\": 12,\n  \"expYear\": 2030,\n  \"amount\": 3300,\n  \"installments\": 1\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_dpb0102",
+      "_type": "request",
+      "parentId": "fld_dpb01",
+      "name": "02 Acima de R$ 1.000: analise pelo LLM",
+      "method": "POST",
+      "url": "{{ _.gateway }}/payments",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"mid\": \"{{ _.mid }}\",\n  \"operation\": \"PAYMENT\",\n  \"cardNumber\": \"4111111111111111\",\n  \"expMonth\": 12,\n  \"expYear\": 2030,\n  \"amount\": 250000,\n  \"installments\": 1\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 2
+    },
+    {
+      "_id": "req_dpb0103",
+      "_type": "request",
+      "parentId": "fld_dpb01",
+      "name": "03 Acima do limite do Config Server (422)",
+      "method": "POST",
+      "url": "{{ _.gateway }}/payments",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"mid\": \"{{ _.mid }}\",\n  \"operation\": \"PAYMENT\",\n  \"cardNumber\": \"4111111111111111\",\n  \"expMonth\": 12,\n  \"expYear\": 2030,\n  \"amount\": 6000000,\n  \"installments\": 1\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 3
+    },
+    {
+      "_id": "req_dpb0104",
+      "_type": "request",
+      "parentId": "fld_dpb01",
+      "name": "04 Cartao invalido: recusado no Lambda (422)",
+      "method": "POST",
+      "url": "{{ _.gateway }}/payments",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"mid\": \"{{ _.mid }}\",\n  \"operation\": \"PAYMENT\",\n  \"cardNumber\": \"4111111111111112\",\n  \"expMonth\": 12,\n  \"expYear\": 2030,\n  \"amount\": 3300,\n  \"installments\": 1\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 4
+    },
+    {
+      "_id": "fld_dpb02",
+      "_type": "request_group",
+      "parentId": "wrk_dpbunidade3",
+      "name": "02 Assistente (Spring AI: memoria, RAG e MCP)",
+      "description": "Rode em ordem depois de scripts/demo/02-preparar.sh (zera a memoria). A memoria guarda as ultimas 10 mensagens.",
+      "metaSortKey": 2,
+      "environment": {}
+    },
+    {
+      "_id": "req_dpb0201",
+      "_type": "request",
+      "parentId": "fld_dpb02",
+      "name": "01 Memoria: apresentar o nome",
+      "method": "POST",
+      "url": "{{ _.gateway }}/assistant/chat",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"message\": \"Oi, meu nome e Caio.\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "X-Merchant-Id",
+          "value": "{{ _.mid }}"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_dpb0202",
+      "_type": "request",
+      "parentId": "fld_dpb02",
+      "name": "02 MCP proprio: saldo",
+      "method": "POST",
+      "url": "{{ _.gateway }}/assistant/chat",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"message\": \"Qual o meu saldo?\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "X-Merchant-Id",
+          "value": "{{ _.mid }}"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 2
+    },
+    {
+      "_id": "req_dpb0203",
+      "_type": "request",
+      "parentId": "fld_dpb02",
+      "name": "03 Memoria: lembrar o nome",
+      "method": "POST",
+      "url": "{{ _.gateway }}/assistant/chat",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"message\": \"Como eu me apresentei no inicio da conversa?\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "X-Merchant-Id",
+          "value": "{{ _.mid }}"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 3
+    },
+    {
+      "_id": "req_dpb0204",
+      "_type": "request",
+      "parentId": "fld_dpb02",
+      "name": "04 MCP proprio: extrato",
+      "method": "POST",
+      "url": "{{ _.gateway }}/assistant/chat",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"message\": \"Me mostre meus 3 ultimos lancamentos.\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "X-Merchant-Id",
+          "value": "{{ _.mid }}"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 4
+    },
+    {
+      "_id": "req_dpb0205",
+      "_type": "request",
+      "parentId": "fld_dpb02",
+      "name": "05 MCP proprio: cotar taxa",
+      "method": "POST",
+      "url": "{{ _.gateway }}/assistant/chat",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"message\": \"Quanto pago de taxa numa venda de R$ 1.000,00 no VISA em 3 parcelas?\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "X-Merchant-Id",
+          "value": "{{ _.mid }}"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 5
+    },
+    {
+      "_id": "req_dpb0206",
+      "_type": "request",
+      "parentId": "fld_dpb02",
+      "name": "06 MCP de terceiro (fetch): PTAX",
+      "method": "POST",
+      "url": "{{ _.gateway }}/assistant/chat",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"message\": \"Qual a cotacao do dolar PTAX mais recente?\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "X-Merchant-Id",
+          "value": "{{ _.mid }}"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 6
+    },
+    {
+      "_id": "req_dpb0207",
+      "_type": "request",
+      "parentId": "fld_dpb02",
+      "name": "07 RAG: politica de estorno",
+      "method": "POST",
+      "url": "{{ _.gateway }}/assistant/chat",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"message\": \"Posso estornar uma venda se meu saldo nao cobrir o valor?\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "X-Merchant-Id",
+          "value": "{{ _.mid }}"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 7
+    },
+    {
+      "_id": "fld_dpb03",
+      "_type": "request_group",
+      "parentId": "wrk_dpbunidade3",
+      "name": "03 Eureka (cluster)",
+      "description": "Dashboard no navegador: http://32.200.98.212:8761 e :8762.",
+      "metaSortKey": 3,
+      "environment": {}
+    },
+    {
+      "_id": "req_dpb0301",
+      "_type": "request",
+      "parentId": "fld_dpb03",
+      "name": "01 Registro no server1",
+      "method": "GET",
+      "url": "http://{{ _.infra }}:8761/eureka/apps",
+      "body": {},
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_dpb0302",
+      "_type": "request",
+      "parentId": "fld_dpb03",
+      "name": "02 Registro no server2",
+      "method": "GET",
+      "url": "http://{{ _.infra }}:8762/eureka/apps",
+      "body": {},
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 2
+    },
+    {
+      "_id": "fld_dpb04",
+      "_type": "request_group",
+      "parentId": "wrk_dpbunidade3",
+      "name": "04 Config Server",
+      "description": "Configuracao lida do GitHub (dpb-config-repo).",
+      "metaSortKey": 4,
+      "environment": {}
+    },
+    {
+      "_id": "req_dpb0401",
+      "_type": "request",
+      "parentId": "fld_dpb04",
+      "name": "01 Config do orchestrator",
+      "method": "GET",
+      "url": "http://{{ _.infra }}:8888/dpb-orchestrator/default",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_dpb0402",
+      "_type": "request",
+      "parentId": "fld_dpb04",
+      "name": "02 Config do dpb-ai",
+      "method": "GET",
+      "url": "http://{{ _.infra }}:8888/dpb-ai/default",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 2
+    },
+    {
+      "_id": "fld_dpb05",
+      "_type": "request_group",
+      "parentId": "wrk_dpbunidade3",
+      "name": "05 Refresh dinamico (tunel)",
+      "description": "Precisa do tunel aberto: scripts/demo/01-tunel.sh. Mude dpb.max-amount com scripts/demo/05-refresh.sh ou chame estes depois do push.",
+      "metaSortKey": 5,
+      "environment": {}
+    },
+    {
+      "_id": "req_dpb0501",
+      "_type": "request",
+      "parentId": "fld_dpb05",
+      "name": "01 Refresh orchestrator 8100",
+      "method": "POST",
+      "url": "{{ _.orq1 }}/actuator/refresh",
+      "body": {},
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_dpb0502",
+      "_type": "request",
+      "parentId": "fld_dpb05",
+      "name": "02 Refresh orchestrator 8101",
+      "method": "POST",
+      "url": "{{ _.orq2 }}/actuator/refresh",
+      "body": {},
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 2
+    },
+    {
+      "_id": "fld_dpb06",
+      "_type": "request_group",
+      "parentId": "wrk_dpbunidade3",
+      "name": "06 Resiliencia (tunel)",
+      "description": "Precisa do tunel aberto: scripts/demo/01-tunel.sh. Estado ao vivo no Grafana: http://32.200.98.212:3000.",
+      "metaSortKey": 6,
+      "environment": {}
+    },
+    {
+      "_id": "req_dpb0601",
+      "_type": "request",
+      "parentId": "fld_dpb06",
+      "name": "01 Circuit breakers 8100",
+      "method": "GET",
+      "url": "{{ _.orq1 }}/actuator/circuitbreakers",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_dpb0602",
+      "_type": "request",
+      "parentId": "fld_dpb06",
+      "name": "02 Circuit breakers 8101",
+      "method": "GET",
+      "url": "{{ _.orq2 }}/actuator/circuitbreakers",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 2
+    },
+    {
+      "_id": "req_dpb0603",
+      "_type": "request",
+      "parentId": "fld_dpb06",
+      "name": "03 Eventos dos circuit breakers 8100",
+      "method": "GET",
+      "url": "{{ _.orq1 }}/actuator/circuitbreakerevents",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 3
+    },
+    {
+      "_id": "req_dpb0604",
+      "_type": "request",
+      "parentId": "fld_dpb06",
+      "name": "04 Eventos de retry 8100",
+      "method": "GET",
+      "url": "{{ _.orq1 }}/actuator/retryevents",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 4
+    },
+    {
+      "_id": "fld_dpb07",
+      "_type": "request_group",
+      "parentId": "wrk_dpbunidade3",
+      "name": "07 Chaos Monkey (tunel)",
+      "description": "Precisa do tunel aberto: scripts/demo/01-tunel.sh. Para abrir o CB dpbAi use scripts/demo/09-caos-ai.sh.",
+      "metaSortKey": 7,
+      "environment": {}
+    },
+    {
+      "_id": "req_dpb0701",
+      "_type": "request",
+      "parentId": "fld_dpb07",
+      "name": "01 Estado 8100",
+      "method": "GET",
+      "url": "{{ _.orq1 }}/actuator/chaosmonkey",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_dpb0702",
+      "_type": "request",
+      "parentId": "fld_dpb07",
+      "name": "02 Liga 8100",
+      "method": "POST",
+      "url": "{{ _.orq1 }}/actuator/chaosmonkey/enable",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 2
+    },
+    {
+      "_id": "req_dpb0703",
+      "_type": "request",
+      "parentId": "fld_dpb07",
+      "name": "03 Liga 8101",
+      "method": "POST",
+      "url": "{{ _.orq2 }}/actuator/chaosmonkey/enable",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 3
+    },
+    {
+      "_id": "req_dpb0704",
+      "_type": "request",
+      "parentId": "fld_dpb07",
+      "name": "04 Desliga 8100",
+      "method": "POST",
+      "url": "{{ _.orq1 }}/actuator/chaosmonkey/disable",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 4
+    },
+    {
+      "_id": "req_dpb0705",
+      "_type": "request",
+      "parentId": "fld_dpb07",
+      "name": "05 Desliga 8101",
+      "method": "POST",
+      "url": "{{ _.orq2 }}/actuator/chaosmonkey/disable",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 5
+    },
+    {
+      "_id": "fld_dpb08",
+      "_type": "request_group",
+      "parentId": "wrk_dpbunidade3",
+      "name": "08 GraphQL do dpb-ai (tunel)",
+      "description": "Precisa do tunel aberto: scripts/demo/01-tunel.sh. E o que o orchestrator chama.",
+      "metaSortKey": 8,
+      "environment": {}
+    },
+    {
+      "_id": "req_dpb0801",
+      "_type": "request",
+      "parentId": "fld_dpb08",
+      "name": "01 Query riskAssessment",
+      "method": "POST",
+      "url": "{{ _.ai }}/graphql",
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\n  \"query\": \"query {\\n  riskAssessment(input: {mid: \\\"100202607965432\\\", operation: \\\"PAYMENT\\\", brand: \\\"VISA\\\", amount: 5000, installments: 1}) {\\n    decision\\n    score\\n    reason\\n    source\\n  }\\n}\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_dpb0802",
+      "_type": "request",
+      "parentId": "fld_dpb08",
+      "name": "02 Mutation chat",
+      "method": "POST",
+      "url": "{{ _.ai }}/graphql",
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\n  \"query\": \"mutation {\\n  chat(merchantId: \\\"100202607965432\\\", message: \\\"Qual o meu saldo?\\\")\\n}\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 2
+    },
+    {
+      "_id": "fld_dpb09",
+      "_type": "request_group",
+      "parentId": "wrk_dpbunidade3",
+      "name": "09 MCP server proprio (tunel)",
+      "description": "Precisa do tunel aberto: scripts/demo/01-tunel.sh. Streamable HTTP sem sessao.",
+      "metaSortKey": 9,
+      "environment": {}
+    },
+    {
+      "_id": "req_dpb0901",
+      "_type": "request",
+      "parentId": "fld_dpb09",
+      "name": "01 tools/list",
+      "method": "POST",
+      "url": "{{ _.mcp }}/mcp",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/list\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json, text/event-stream"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_dpb0902",
+      "_type": "request",
+      "parentId": "fld_dpb09",
+      "name": "02 tools/call saldo",
+      "method": "POST",
+      "url": "{{ _.mcp }}/mcp",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"saldo\",\n    \"arguments\": {\n      \"mid\": \"100202607965432\"\n    }\n  }\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json, text/event-stream"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 2
+    },
+    {
+      "_id": "fld_dpb10",
+      "_type": "request_group",
+      "parentId": "wrk_dpbunidade3",
+      "name": "10 Lambda de validacao (serverless)",
+      "description": "Function URL publica; o orchestrator chama por HTTP Interface.",
+      "metaSortKey": 10,
+      "environment": {}
+    },
+    {
+      "_id": "req_dpb1001",
+      "_type": "request",
+      "parentId": "fld_dpb10",
+      "name": "01 Cartao valido",
+      "method": "POST",
+      "url": "{{ _.lambda }}",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"mid\": \"100202607965432\",\n  \"operation\": \"PAYMENT\",\n  \"cardNumber\": \"4111111111111111\",\n  \"expMonth\": 12,\n  \"expYear\": 2030,\n  \"amount\": 3300,\n  \"installments\": 1\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_dpb1002",
+      "_type": "request",
+      "parentId": "fld_dpb10",
+      "name": "02 Cartao invalido (Luhn)",
+      "method": "POST",
+      "url": "{{ _.lambda }}",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"mid\": \"100202607965432\",\n  \"operation\": \"PAYMENT\",\n  \"cardNumber\": \"4111111111111112\",\n  \"expMonth\": 12,\n  \"expYear\": 2030,\n  \"amount\": 3300,\n  \"installments\": 1\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 2
+    },
+    {
+      "_id": "fld_dpb11",
+      "_type": "request_group",
+      "parentId": "wrk_dpbunidade3",
+      "name": "11 Observabilidade",
+      "description": "Grafana http://32.200.98.212:3000 (dashboard DPB - Unidade 3), Zipkin http://32.200.98.212:9411.",
+      "metaSortKey": 11,
+      "environment": {}
+    },
+    {
+      "_id": "req_dpb1101",
+      "_type": "request",
+      "parentId": "fld_dpb11",
+      "name": "01 Prometheus: estado dos circuit breakers",
+      "method": "GET",
+      "url": "http://{{ _.infra }}:9091/api/v1/query?query=resilience4j_circuitbreaker_state%3D%3D1",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_dpb1102",
+      "_type": "request",
+      "parentId": "fld_dpb11",
+      "name": "02 Zipkin: ultimos traces de pagamento",
+      "method": "GET",
+      "url": "http://{{ _.infra }}:9411/api/v2/traces?serviceName=dpb-orchestrator&spanName=http%20post%20%2Fpayments&limit=3",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "description": "",
+      "metaSortKey": 2
+    }
+  ]
+}

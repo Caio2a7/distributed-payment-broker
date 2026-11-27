@@ -1,4 +1,4 @@
-"""Le os .jtl dos degraus de scripts/knee.sh e calcula Knee e Usable Capacity.
+"""Le os .jtl dos degraus de 11-knee.sh e calcula Knee e Usable Capacity.
 
 Knee: degrau de potencia (vazao/latencia media) maxima entre os degraus sem erro (< 1%); depois dele a
 vazao para de crescer e a latencia sobe. Usable Capacity: maior vazao com < 0,1% de erros e p95 <= 1 s.
@@ -10,7 +10,7 @@ for f in sorted(sys.argv[1:], key=lambda f: int(re.findall(r'(\d+)\.jtl', f)[0])
     n = int(re.findall(r'(\d+)\.jtl', f)[0])
     r = list(csv.DictReader(open(f)))
     t0 = min(int(x['timeStamp']) for x in r)
-    r = [x for x in r if int(x['timeStamp']) >= t0 + 10000]  # descarta 10 s de aquecimento
+    r = [x for x in r if int(x['timeStamp']) >= t0 + 10000]
     dur = (max(int(x['timeStamp']) + int(x['elapsed']) for x in r) - t0 - 10000) / 1000
     lat = sorted(int(x['elapsed']) for x in r)
     err = 100 * sum(x['success'] != 'true' for x in r) / len(r)
