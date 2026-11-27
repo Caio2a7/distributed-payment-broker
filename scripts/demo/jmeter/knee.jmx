@@ -54,13 +54,13 @@ vars.put('card', cards[(int) (n % 5)])</stringProp>
 }</stringProp>
       </JSR223Listener>
       <hashTree/>
-      <com.blazemeter.jmeter.threads.concurrency.ConcurrencyThreadGroup guiclass="com.blazemeter.jmeter.threads.concurrency.ConcurrencyThreadGroupGui" testclass="com.blazemeter.jmeter.threads.concurrency.ConcurrencyThreadGroup" testname="Usuarios: 2 a 18, mais 2 a cada 40 s">
+      <com.blazemeter.jmeter.threads.concurrency.ConcurrencyThreadGroup guiclass="com.blazemeter.jmeter.threads.concurrency.ConcurrencyThreadGroupGui" testclass="com.blazemeter.jmeter.threads.concurrency.ConcurrencyThreadGroup" testname="Usuarios: 2 a 18, mais 2 a cada 20 s">
         <elementProp name="ThreadGroup.main_controller" elementType="com.blazemeter.jmeter.control.VirtualUserController"/>
         <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
         <stringProp name="TargetLevel">18</stringProp>
-        <stringProp name="RampUp">360</stringProp>
+        <stringProp name="RampUp">180</stringProp>
         <stringProp name="Steps">9</stringProp>
-        <stringProp name="Hold">40</stringProp>
+        <stringProp name="Hold">20</stringProp>
         <stringProp name="LogFilename"></stringProp>
         <stringProp name="Iterations"></stringProp>
         <stringProp name="Unit">S</stringProp>
@@ -104,8 +104,8 @@ vars.put('card', cards[(int) (n % 5)])</stringProp>
           <stringProp name="cacheKey">true</stringProp>
           <stringProp name="parameters"></stringProp>
           <stringProp name="filename"></stringProp>
-          <stringProp name="script">// agrupa por usuarios ativos; cada degrau dura 40 s e so conta de 10 a 40 s (transicao e fim do teste ficam de fora)
-long passo = 40000, aquece = 10000
+          <stringProp name="script">// agrupa por usuarios ativos; cada degrau dura 20 s e so conta de 5 a 20 s (transicao e fim do teste ficam de fora)
+long passo = 20000, aquece = 5000
 def amostras = props.remove('kneeAmostras') ?: [:]
 def degraus = amostras.keySet().sort().collect { n -&gt;
     def a = amostras[n].toList()

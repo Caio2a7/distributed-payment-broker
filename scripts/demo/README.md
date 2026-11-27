@@ -13,7 +13,7 @@ Os scripts leem os IPs do `terraform output` (em `cloud/`) e entram por SSH com 
 | `07-jmeter.sh` | 9 a 12 | JMeter com interface (`jmeter/carga.jmx`): 8 usuários (acima de 5 e abaixo do Knee de 12), 8 req/s, 15 min. Summary Report com 0% de erro, gráfico de requisições por segundo (verde sucesso, vermelho falha); a árvore "Erros" mostra só as falhas. |
 | `08-falhas.sh` | 9 a 12 | Liga o Chaos Monkey nos orchestrators e no `dpb-ai` e para as instâncias `dpb-orchestrator2` e `dpb-ai2`. Os erros sobem (cerca de 60%) e o CB `dpbAi` alterna entre ABERTO e MEIO ABERTO; o fallback mantém o score por regra local. |
 | `09-recuperar.sh` | 9 a 12 | Desliga o Chaos Monkey e religa as instâncias. Os erros caem a 0 e o `dpbAi` passa por MEIO ABERTO até FECHADO. |
-| `10-knee.sh` | 12. Capacidade | JMeter com interface (`jmeter/knee.jmx`): um grupo sobe de 2 a 18 usuários, mais 2 a cada 40 s, com gráfico de requisições por segundo. No fim, o tearDown "Knee e Usable Capacity" agrupa as amostras por usuários ativos e mostra a tabela, o Knee e a Usable Capacity em "Resultado do Knee". Levanta o rate limit do gateway antes e o restaura ao fechar o JMeter. |
+| `10-knee.sh` | 12. Capacidade | JMeter com interface (`jmeter/knee.jmx`): um grupo sobe de 2 a 18 usuários, mais 2 a cada 20 s, com gráfico de requisições por segundo. No fim, o tearDown "Knee e Usable Capacity" agrupa as amostras por usuários ativos e mostra a tabela, o Knee e a Usable Capacity em "Resultado do Knee". Levanta o rate limit do gateway antes e o restaura ao fechar o JMeter. |
 
 Os scripts do JMeter repassam argumentos extras ao `jmeter` (ex.: `07-jmeter.sh -JTHREADS=10`; `-n` roda sem interface).
 
