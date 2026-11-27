@@ -7,8 +7,10 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 
 import java.lang.reflect.Parameter;
+import java.lang.reflect.Type;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 
@@ -52,6 +54,19 @@ public final class JsonCodec {
             }
         }
         return values;
+    }
+
+    public static Object decodeHeader(String value, String name, Type type) {
+        Object result;
+        try {
+            result = GSON.fromJson(new JsonPrimitive(value), type);
+        } catch (RuntimeException e) {
+            throw bad("Invalid value for header '" + name + "'");
+        }
+        if (result == null) {
+            throw bad("Invalid value for header '" + name + "'");
+        }
+        return result;
     }
 
     public static byte[] encode(Object value) {

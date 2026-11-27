@@ -1,19 +1,30 @@
 package br.ufrn.dpb.middleware;
 
+import br.ufrn.dpb.middleware.annotation.ClientDependent;
+import br.ufrn.dpb.middleware.annotation.Header;
 import br.ufrn.dpb.middleware.annotation.MethodMapping;
 import br.ufrn.dpb.middleware.annotation.Param;
+import br.ufrn.dpb.middleware.annotation.PerRequest;
+import br.ufrn.dpb.middleware.annotation.Pooled;
 import br.ufrn.dpb.middleware.annotation.RemoteObject;
+import br.ufrn.dpb.middleware.annotation.Static;
 import br.ufrn.dpb.middleware.broker.Broker;
 import br.ufrn.dpb.middleware.client.PollObject;
 import br.ufrn.dpb.middleware.marshaller.BinaryCodec;
 import br.ufrn.dpb.middleware.marshaller.Marshaller;
 import br.ufrn.dpb.middleware.protocol.Invocation;
 import br.ufrn.dpb.middleware.protocol.RemotingException;
+import br.ufrn.dpb.middleware.transport.http.HttpPlugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.Serializable;
+import java.net.ServerSocket;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -41,9 +52,13 @@ class MiddlewareTest {
 
         @MethodMapping(path = "echo")
         Item echo(@Param(name = "item") Item item);
+
+        @MethodMapping(path = "scale")
+        long scale(@Header(name = "X-Factor") long factor, @Param(name = "a") int a);
     }
 
-    @RemoteObject(id = "calc", lifecycle = RemoteObject.Lifecycle.PER_REQUEST)
+    @RemoteObject(id = "calc")
+    @PerRequest
     public static class Calc {
         public Calc() {
             CREATED.incrementAndGet();
@@ -59,13 +74,19 @@ class MiddlewareTest {
             return item;
         }
 
+        @MethodMapping(path = "scale")
+        public long scale(@Header(name = "X-Factor") long factor, @Param(name = "a") int a) {
+            return factor * a;
+        }
+
         @MethodMapping(path = "fail")
         public void fail() {
             throw new IllegalArgumentException("regra violada");
         }
     }
 
-    @RemoteObject(id = "cart", lifecycle = RemoteObject.Lifecycle.CLIENT_DEPENDENT, leaseMillis = 100)
+    @RemoteObject(id = "cart")
+    @ClientDependent(leaseMillis = 100)
     public static class Cart implements Serializable {
         private final ArrayList<String> items = new ArrayList<>();
 
@@ -75,6 +96,24 @@ class MiddlewareTest {
             return items.size();
         }
     }
+
+    @RemoteObject(id = "pool")
+    @Pooled(size = 1)
+    public static class Pool {
+        public Pool() {
+            CREATED.incrementAndGet();
+        }
+
+        @MethodMapping(path = "ping")
+        public String ping() {
+            return "pong";
+        }
+    }
+
+    @RemoteObject(id = "conflict")
+    @Static
+    @PerRequest
+    public static class Conflict {}
 
     @TempDir
     Path dir;
@@ -191,5 +230,52 @@ class MiddlewareTest {
 
         assertEquals(RemotingException.Kind.BAD_REQUEST, assertThrows(RemotingException.class,
             () -> requestor.invoke(json("cart", "add", Map.of(), "{\"item\":\"x\"}"))).kind());
+    }
+
+    @Test
+    void headerParametersComeFromContext() {
+        broker = new Broker(dir);
+        broker.register(Calc.class, Calc::new);
+        var requestor = broker.requestor();
+
+        assertEquals("21", text(requestor.invoke(json("calc", "scale", Map.of(Invocation.header("X-Factor"), "3"), "{\"a\":7}"))));
+        assertEquals(RemotingException.Kind.BAD_REQUEST, assertThrows(RemotingException.class,
+            () -> requestor.invoke(json("calc", "scale", Map.of(), "{\"a\":7}"))).kind());
+        assertEquals(RemotingException.Kind.BAD_REQUEST, assertThrows(RemotingException.class,
+            () -> requestor.invoke(json("calc", "scale", Map.of(Invocation.header("x-factor"), "abc"), "{\"a\":7}"))).kind());
+
+        CalcClient calc = requestor.proxy(CalcClient.class);
+        assertEquals(12L, calc.scale(4L, 3), "proxy manda o @Header no contexto e so o @Param no corpo binario");
+    }
+
+    @Test
+    void httpHeaderReachesController() throws Exception {
+        int port;
+        try (ServerSocket socket = new ServerSocket(0)) {
+            port = socket.getLocalPort();
+        }
+        broker = new Broker(dir);
+        broker.register(Calc.class, Calc::new);
+        broker.addPlugin(new HttpPlugin(port));
+
+        HttpClient http = HttpClient.newHttpClient();
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/calc/scale"))
+            .POST(HttpRequest.BodyPublishers.ofString("{\"a\":5}"));
+        HttpResponse<String> ok = http.send(request.copy().header("X-Factor", "4").build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, ok.statusCode());
+        assertEquals("20", ok.body());
+        assertEquals(400, http.send(request.build(), HttpResponse.BodyHandlers.ofString()).statusCode());
+    }
+
+    @Test
+    void lifecycleAnnotations() {
+        broker = new Broker(dir);
+        broker.register(Pool.class, Pool::new);
+        int before = CREATED.get();
+        for (int i = 0; i < 3; i++) {
+            assertEquals("\"pong\"", text(broker.requestor().invoke(json("pool", "ping", Map.of(), "{}"))));
+        }
+        assertEquals(1, CREATED.get() - before, "@Pooled(size = 1) reaproveita a mesma instancia");
+        assertThrows(IllegalArgumentException.class, () -> broker.register(Conflict.class, Conflict::new));
     }
 }

@@ -1,6 +1,9 @@
 package br.ufrn.dpb.middleware.lifecycle;
 
-import br.ufrn.dpb.middleware.annotation.RemoteObject;
+import br.ufrn.dpb.middleware.annotation.ClientDependent;
+import br.ufrn.dpb.middleware.annotation.PerRequest;
+import br.ufrn.dpb.middleware.annotation.Pooled;
+import br.ufrn.dpb.middleware.annotation.Static;
 import br.ufrn.dpb.middleware.protocol.Invocation;
 import br.ufrn.dpb.middleware.protocol.RemotingException;
 
@@ -8,6 +11,7 @@ import java.io.IOException;
 import java.io.ObjectInputFilter;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.io.Serializable;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -29,21 +33,41 @@ public abstract class InstanceManager {
 
     public void sweep() {}
 
-    public static InstanceManager of(String objectId, RemoteObject config, Supplier<?> factory, Path passivationDir) {
-        return switch (config.lifecycle()) {
-            case STATIC -> new Static(objectId, factory);
-            case PER_REQUEST -> new PerRequest(factory);
-            case POOLED -> new Pooled(objectId, factory, config.poolSize());
-            case CLIENT_DEPENDENT -> new ClientDependent(objectId, factory, config.leaseMillis(), passivationDir);
-        };
+    public static InstanceManager of(String objectId, Class<?> type, Supplier<?> factory, Path passivationDir) {
+        boolean isStatic = type.isAnnotationPresent(Static.class);
+        boolean perRequest = type.isAnnotationPresent(PerRequest.class);
+        Pooled pooled = type.getAnnotation(Pooled.class);
+        ClientDependent clientDependent = type.getAnnotation(ClientDependent.class);
+        if ((isStatic ? 1 : 0) + (perRequest ? 1 : 0) + (clientDependent != null ? 1 : 0) > 1) {
+            throw new IllegalArgumentException(type.getName() + ": use only one of @Static, @PerRequest, @ClientDependent");
+        }
+        if (pooled != null && (isStatic || clientDependent != null)) {
+            throw new IllegalArgumentException(type.getName() + ": @Pooled only applies to per-request instances");
+        }
+        if ((pooled != null && pooled.size() < 1) || (clientDependent != null && clientDependent.leaseMillis() < 1)) {
+            throw new IllegalArgumentException(type.getName() + ": pool size and lease must be positive");
+        }
+        if (clientDependent != null && !Serializable.class.isAssignableFrom(type)) {
+            throw new IllegalArgumentException(type.getName() + " must be Serializable to support passivation");
+        }
+        if (pooled != null) {
+            return new PooledInstances(objectId, factory, pooled.size());
+        }
+        if (perRequest) {
+            return new PerRequestInstances(factory);
+        }
+        if (clientDependent != null) {
+            return new ClientDependentInstances(objectId, factory, clientDependent.leaseMillis(), passivationDir);
+        }
+        return new StaticInstance(objectId, factory);
     }
 
-    static final class Static extends InstanceManager {
+    static final class StaticInstance extends InstanceManager {
         private final String objectId;
         private final Supplier<?> factory;
         private volatile Object instance;
 
-        Static(String objectId, Supplier<?> factory) {
+        StaticInstance(String objectId, Supplier<?> factory) {
             this.objectId = objectId;
             this.factory = factory;
         }
@@ -64,10 +88,10 @@ public abstract class InstanceManager {
         }
     }
 
-    static final class PerRequest extends InstanceManager {
+    static final class PerRequestInstances extends InstanceManager {
         private final Supplier<?> factory;
 
-        PerRequest(Supplier<?> factory) {
+        PerRequestInstances(Supplier<?> factory) {
             this.factory = factory;
         }
 
@@ -77,7 +101,7 @@ public abstract class InstanceManager {
         }
     }
 
-    static final class Pooled extends InstanceManager {
+    static final class PooledInstances extends InstanceManager {
         private static final long WAIT_SECONDS = 5;
         private final String objectId;
         private final Supplier<?> factory;
@@ -85,7 +109,7 @@ public abstract class InstanceManager {
         private final BlockingQueue<Object> idle = new LinkedBlockingQueue<>();
         private final AtomicInteger created = new AtomicInteger();
 
-        Pooled(String objectId, Supplier<?> factory, int size) {
+        PooledInstances(String objectId, Supplier<?> factory, int size) {
             this.objectId = objectId;
             this.factory = factory;
             this.size = size;
@@ -120,7 +144,7 @@ public abstract class InstanceManager {
         }
     }
 
-    static final class ClientDependent extends InstanceManager {
+    static final class ClientDependentInstances extends InstanceManager {
         private static final Pattern CLIENT_ID = Pattern.compile("[A-Za-z0-9_-]{1,64}");
         private static final ObjectInputFilter FILTER =
             ObjectInputFilter.Config.createFilter("br.ufrn.dpb.**;java.util.*;java.lang.*;!*");
@@ -141,7 +165,7 @@ public abstract class InstanceManager {
         private final Path dir;
         private final Map<String, Lease> leases = new ConcurrentHashMap<>();
 
-        ClientDependent(String objectId, Supplier<?> factory, long leaseMillis, Path dir) {
+        ClientDependentInstances(String objectId, Supplier<?> factory, long leaseMillis, Path dir) {
             this.objectId = objectId;
             this.factory = factory;
             this.leaseMillis = leaseMillis;

@@ -1,5 +1,6 @@
 package br.ufrn.dpb.middleware.client;
 
+import br.ufrn.dpb.middleware.annotation.Header;
 import br.ufrn.dpb.middleware.annotation.MethodMapping;
 import br.ufrn.dpb.middleware.annotation.RemoteObject;
 import br.ufrn.dpb.middleware.broker.Broker;
@@ -8,9 +9,12 @@ import br.ufrn.dpb.middleware.marshaller.BinaryCodec;
 import br.ufrn.dpb.middleware.protocol.Invocation;
 import br.ufrn.dpb.middleware.protocol.RemotingException;
 
+import java.lang.reflect.Parameter;
 import java.lang.reflect.Proxy;
 import java.lang.reflect.Type;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.logging.Logger;
@@ -75,8 +79,21 @@ public class Requestor {
                 throw new IllegalStateException(method + " has no @MethodMapping");
             }
             Object[] values = args != null ? args : new Object[0];
-            byte[] body = BinaryCodec.encode(values, method.getGenericParameterTypes());
-            byte[] result = invoke(new Invocation(remote.id(), mapping.path(), Invocation.Encoding.BINARY, propagate(Map.of()), body));
+            Map<String, String> context = new HashMap<>();
+            List<Object> bodyValues = new ArrayList<>();
+            List<Type> bodyTypes = new ArrayList<>();
+            Parameter[] params = method.getParameters();
+            for (int i = 0; i < params.length; i++) {
+                Header header = params[i].getAnnotation(Header.class);
+                if (header != null) {
+                    context.put(Invocation.header(header.name()), String.valueOf(values[i]));
+                } else {
+                    bodyValues.add(values[i]);
+                    bodyTypes.add(params[i].getParameterizedType());
+                }
+            }
+            byte[] body = BinaryCodec.encode(bodyValues.toArray(), bodyTypes.toArray(Type[]::new));
+            byte[] result = invoke(new Invocation(remote.id(), mapping.path(), Invocation.Encoding.BINARY, propagate(context), body));
             if (method.getReturnType() == void.class) {
                 return null;
             }

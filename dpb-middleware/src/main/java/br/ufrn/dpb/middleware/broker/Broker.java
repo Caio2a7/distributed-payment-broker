@@ -15,6 +15,7 @@ import java.io.Closeable;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
@@ -83,6 +84,10 @@ public class Broker implements Closeable {
 
     public Lookup lookup() {
         return lookup;
+    }
+
+    public Set<String> objectIds() {
+        return invoker.objectIds();
     }
 
     public CompletableFuture<byte[]> dispatch(Invocation inv, Mode mode) {

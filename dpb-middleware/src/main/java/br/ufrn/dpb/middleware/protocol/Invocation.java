@@ -1,5 +1,6 @@
 package br.ufrn.dpb.middleware.protocol;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -9,6 +10,10 @@ public record Invocation(String objectId, String operation, Encoding encoding, M
     public static final String TRACE_ID = "traceId";
     public static final String CLIENT = "client";
     public static final String HTTP_METHOD = "http.method";
+
+    public static String header(String name) {
+        return "header." + name.toLowerCase(Locale.ROOT);
+    }
 
     public Invocation {
         context = new ConcurrentHashMap<>(context);

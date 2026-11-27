@@ -12,6 +12,7 @@ import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -23,6 +24,8 @@ import java.util.regex.Pattern;
 public class HttpPlugin implements ServerRequestHandler {
     private static final Logger LOGGER = Logger.getLogger(HttpPlugin.class.getName());
     private static final int MAX_BODY = 64 * 1024;
+    // o contexto viaja no protocolo binario: ate 255 entradas e strings de ate 255 bytes
+    private static final int MAX_HEADERS = 64;
     private static final Pattern HEADER_VALUE = Pattern.compile("[A-Za-z0-9_.-]{1,64}");
     private static final byte[] ACCEPTED = "{\"accepted\":true}".getBytes();
 
@@ -121,6 +124,17 @@ public class HttpPlugin implements ServerRequestHandler {
 
     private static Map<String, String> context(HttpExchange ex) {
         Map<String, String> context = new HashMap<>();
+        if (ex.getRequestHeaders().size() > MAX_HEADERS) {
+            throw new RemotingException(RemotingException.Kind.BAD_REQUEST, "More than " + MAX_HEADERS + " headers");
+        }
+        ex.getRequestHeaders().forEach((name, values) -> {
+            String key = Invocation.header(name);
+            String value = values.getFirst();
+            if (key.getBytes(StandardCharsets.UTF_8).length > 255 || value.getBytes(StandardCharsets.UTF_8).length > 255) {
+                throw new RemotingException(RemotingException.Kind.BAD_REQUEST, "Header too long: " + name);
+            }
+            context.put(key, value);
+        });
         context.put(Invocation.HTTP_METHOD, ex.getRequestMethod());
         putHeader(ex, "X-Client-Id", Invocation.CLIENT, context);
         putHeader(ex, "X-Trace-Id", Invocation.TRACE_ID, context);
