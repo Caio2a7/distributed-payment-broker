@@ -24,17 +24,6 @@ spring:
                 redis-rate-limiter.replenishRate: ${RATE_LIMIT_REPLENISH:10}
                 redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST:20}
                 redis-rate-limiter.requestedTokens: 1
-            - name: Retry
-              args:
-                retries: 3
-                methods: GET
-                series: SERVER_ERROR
-                exceptions: java.io.IOException
-                backoff:
-                  firstBackoff: 50ms
-                  maxBackoff: 500ms
-                  factor: 2
-                  basedOnPreviousValue: false
 
 server:
   port: 8000
