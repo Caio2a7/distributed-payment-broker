@@ -215,13 +215,13 @@ Dificuldade vai de 1 (trivial) a 5 (pesada). "Slides" indica o material que voc�
 
 ### Dificuldade 4
 
-- [ ] **T22. `dpb-validation-function` no Lambda:** Spring Cloud Function ou handler, com URL de invocação; o orchestrator a chama.
-  - Feito: Spring Cloud Function (`validate`), jar `-aws` com `FunctionInvoker`; Terraform cria a função java21 e a Function URL. Testado só localmente (porta 8400); falta o `apply`.
+- [x] **T22. `dpb-validation-function` no Lambda:** Spring Cloud Function ou handler, com URL de invocação; o orchestrator a chama.
+  - Feito: Spring Cloud Function (`validate`), jar `-aws` com `FunctionInvoker`; Terraform cria a função java21 e a Function URL. Testado na AWS (04/12): cartão válido e inválido pela Function URL e pelo orchestrator.
   - Depende de: T11.
   - Slides: Serverless / Lambda.
   - Arguição: item 7.
 - [x] **T23. RAG:** escrever os documentos de política, ingeri-los com Titan Embeddings no pgvector e ligar o `QuestionAnswerAdvisor`.
-  - Feito: `resources/rag/*.md` (taxas, estornos, antifraude), ingestão idempotente na subida, `QuestionAnswerAdvisor` no risco e no assistente. Testado. Sem slides de RAG: feito pela documentação do Spring AI.
+  - Feito: `resources/rag/*.md` (taxas, estornos, antifraude), ingestão idempotente na subida, `QuestionAnswerAdvisor` no risco e no assistente. Testado. Segue os slides de Conversational Memory: advisor de memória antes do `QuestionAnswerAdvisor`, conversa `"conversation-" + lojista` e `log-prompt`. O `PromptChatMemoryAdvisor` do slide saiu do Spring AI 2.0; usamos o `MessageChatMemoryAdvisor`.
   - Depende de: T17.
   - Slides: Spring AI (parte de RAG).
   - Arguição: item 13.
@@ -238,16 +238,17 @@ Dificuldade vai de 1 (trivial) a 5 (pesada). "Slides" indica o material que voc�
 - [ ] **T26. Medir Knee e Usable Capacity na AWS.**
   - Depende de: T19 e T27.
   - Slides: capacidade (os do trabalho 1 servem).
-- [ ] **T28. Ensaiar o roteiro de caos completo** com o dashboard aberto.
+- [x] **T28. Ensaiar o roteiro de caos completo** com o dashboard aberto.
+  - Feito na AWS (04/12): JMeter 6 threads a 8 req/s; antes 0% de erros (207 ms), Chaos Monkey ligado nos 2 orchestrators 15,8% (559 ms), desligado 0% (154 ms). Ligar/desligar: `POST localhost:8100|8101/actuator/chaosmonkey/enable|disable` via SSH na EC2 `apps`.
   - Depende de: T15, T18 e T27.
 
 ### Dificuldade 5
 
-- [ ] **T27. Deploy na AWS a partir do `cloud/` (3 EC2s do D12, perfil IAM do Bedrock e instalação do `uv` na EC2 `apps`):**
+- [x] **T27. Deploy na AWS a partir do `cloud/` (3 EC2s do D12, perfil IAM do Bedrock e instalação do `uv` na EC2 `apps`):**
   - Terraform com as EC2 novas e a infraestrutura de terceiros.
   - Lambda e permissão de acesso ao Bedrock.
   - `deploy.sh` estendido para os jars novos.
-  - Feito: `main.tf` com EC2 `infra` e `apps` (m7i-flex.large, IPs fixos 10.0.1.20/30), SGs restritos a `admin_cidr`, perfil IAM do Bedrock, IMDSv2 em todas as instâncias, Lambda de validação com Function URL; legado mantido (gateway, ledger, authorizer x2). `deploy.sh` sobe Vault, Postgres, Redis, Zipkin, Prometheus e Grafana em Docker, Eureka x2, Config, API Gateway, MCP server, orchestrator x2 e dpb-ai x2 (perfil `chaos-monkey`), com o `uvx` pré-aquecido. `terraform validate` e `plan` ok (26 recursos); ainda não aplicado. O Config Server na AWS lê o GitHub: os arquivos novos de `dpb-config-repo/` só valem depois do commit.
+  - Feito: `main.tf` com EC2 `infra` e `apps` (m7i-flex.large, IPs fixos 10.0.1.20/30), SGs restritos a `admin_cidr`, perfil IAM do Bedrock, IMDSv2 em todas as instâncias, Lambda de validação com Function URL; legado mantido (gateway, ledger, authorizer x2). `deploy.sh` sobe Vault, Postgres, Redis, Zipkin, Prometheus e Grafana em Docker, Eureka x2, Config, API Gateway, MCP server, orchestrator x2 e dpb-ai x2 (perfil `chaos-monkey`), com o `uvx` pré-aquecido. Aplicado em 04/12 e validado: Eureka com todas as instâncias, pagamento por regra e por LLM, assistente (saldo, extrato, PTAX, memória por lojista), Lambda, Prometheus com os 6 alvos, Zipkin com os 4 serviços, JMeter 0 erros. O Config Server lê o GitHub: mudanças em `dpb-config-repo/` só valem depois do push. Sem o Config Server os serviços não sobem (`configserver:` sem `optional:` e `fail-fast`).
   - Depende de: tudo implementado.
 
 ### Cronograma até terça
