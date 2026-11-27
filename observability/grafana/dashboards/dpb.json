@@ -14,7 +14,7 @@
   {
    "id": 1,
    "type": "row",
-   "title": "Itens 9 a 12 - Carga, falhas e recuperação (JMeter + Chaos Monkey)",
+   "title": "Carga, Falhas e Recuperação",
    "collapsed": false,
    "gridPos": {
     "x": 0,
@@ -831,7 +831,7 @@
   {
    "id": 12,
    "type": "row",
-   "title": "Itens 9 a 12 - Padrões de resiliência",
+   "title": "Padrões de Resiliência",
    "collapsed": false,
    "gridPos": {
     "x": 0,
@@ -1307,7 +1307,7 @@
   {
    "id": 20,
    "type": "timeseries",
-   "title": "Item 3 - Rate limit do API Gateway (Redis)",
+   "title": "Rate limit do API Gateway",
    "description": "Token bucket: 10 req/s de reposição e rajada de 20 por lojista.",
    "gridPos": {
     "x": 12,
@@ -1393,7 +1393,7 @@
   {
    "id": 21,
    "type": "row",
-   "title": "Itens 5 e 6 - GraphQL e HTTP Interface",
+   "title": "GraphQL e HTTP Interface",
    "collapsed": false,
    "gridPos": {
     "x": 0,
@@ -1506,7 +1506,7 @@
   {
    "id": 24,
    "type": "row",
-   "title": "Itens 13 e 14 - Spring AI (Bedrock, RAG, MCP, memória)",
+   "title": "Spring AI",
    "collapsed": false,
    "gridPos": {
     "x": 0,
