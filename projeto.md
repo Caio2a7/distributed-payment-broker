@@ -108,7 +108,7 @@ Tipos (`Message.java:5-49`): `REQUEST`=1, `RESPONSE`=2, `HEARTBEAT`=3, `HEARTBEA
 - `PaymentResponseDTO` (74 B): `fpLen, fingerprint(64), status(1), liquidAmount(8)`.
 - `LedgerOperationDTO` (25 B): `midLen, mid(15), operationCode(1), amount(8, líquido)`. Resposta do ledger: 8 B com o novo saldo.
 - `REGISTER` leva `AUTHORIZER`/`LEDGER`; `HEARTBEAT`/`REGISTER_ACK` têm payload vazio.
-- Layouts em `dto/*DTO.java` (`toBytes`/`fromBytes`); `scripts/pay.py` monta o mesmo layout com `struct.pack`.
+- Layouts em `dto/*DTO.java` (`toBytes`/`fromBytes`); `scripts/unidade2/pay.py` monta o mesmo layout com `struct.pack`.
 
 **Enquadramento no TCP: length-prefix de 4 bytes.** TCP é fluxo sem fronteiras (coalescência/fragmentação): cada `Message` vai precedida de um `int` com seu tamanho.
 
@@ -207,7 +207,7 @@ Authorizer ==conn2==> Gateway(9090)  (LEDGER_REQUEST, o gateway repassa ao ledge
 ```
 - **Authorizer não fala direto com o ledger:** vai pelo gateway (`handleInternalLedgerLoop`, `GatewayTcpServer.java:130-168`, que pega o canal do ledger no registry e converte `LEDGER_REQUEST`→`REQUEST`). O ledger não abre porta alguma.
 - Após `REGISTER_ACK`, o **mesmo** socket serve para o gateway enviar `REQUEST`/`HEARTBEAT`; o nó só lê e responde.
-- **Clientes externos não usam a classe:** `scripts/pay.py` usa `socket` cru (UDP e TCP); HTTP e gRPC usam seus próprios clientes. O gateway só embrulha o socket aceito (cliente TCP, `handleClientLoop`, `:93-128`) com `SingleSocketChannel`; nos outros protocolos o canal usado é sempre o do **nó** escolhido no registry.
+- **Clientes externos não usam a classe:** `scripts/unidade2/pay.py` usa `socket` cru (UDP e TCP); HTTP e gRPC usam seus próprios clientes. O gateway só embrulha o socket aceito (cliente TCP, `handleClientLoop`, `:93-128`) com `SingleSocketChannel`; nos outros protocolos o canal usado é sempre o do **nó** escolhido no registry.
 - `GatewayNodeListener` também instancia o canal, mas é legado e não é usado.
 
 Uma conexão TCP persistente por par de nós (`SingleSocketChannel`): evita handshake por requisição, `TIME_WAIT` e esgotamento de portas efêmeras; "1 conexão = 1 nó", então a queda do canal é o sinal de falha. Opções: `setTcpNoDelay(true)` (mensagens pequenas), `setKeepAlive(true)` (rede de segurança, intervalo do SO), `setSoTimeout(0)` (nós ociosos não podem cair; timeout é por requisição).

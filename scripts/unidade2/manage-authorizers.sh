@@ -2,7 +2,7 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 if [ -f "$ROOT_DIR/.env" ]; then
     set -a
@@ -87,5 +87,5 @@ if [ "$ACTION" = "up" ]; then
     exit 0
 fi
 
-echo "Uso: ./scripts/manage-authorizers.sh [down|up]"
+echo "Uso: ./scripts/unidade2/manage-authorizers.sh [down|up]"
 exit 1

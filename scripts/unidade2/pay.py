@@ -11,7 +11,7 @@ import urllib.error
 import grpc
 
 def _load_env_file():
-    root_env = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".env"))
+    root_env = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
     script_env = os.path.abspath(os.path.join(os.path.dirname(__file__), ".env"))
     for env_path in [root_env, script_env]:
         if os.path.exists(env_path):

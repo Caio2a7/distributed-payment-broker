@@ -74,16 +74,16 @@ java -jar dpb-authorizer/target/dpb-authorizer-1.0.0.jar
 
 ## Testes com JMeter
 
-Os planos de teste encontram-se no diretório `scripts/`:
+Os planos de teste da unidade 2 ficam em `scripts/unidade2/`:
 
 - Teste de carga contínua para apresentação e resiliência (6 threads, 6s ramp-up):
 ```bash
-jmeter -t scripts/dpb-load-test.jmx
+jmeter -t scripts/unidade2/dpb-load-test.jmx
 ```
 
 - Teste de capacidade (medição de Knee e Usable Capacity):
 ```bash
-jmeter -n -t scripts/dpb-metrics-test.jmx -Jthreads=20 -Jrampup=5 -Jloops=5 -l resultado.jtl
+jmeter -n -t scripts/unidade2/dpb-metrics-test.jmx -Jthreads=20 -Jrampup=5 -Jloops=5 -l resultado.jtl
 ```
 
 - Chamadas HTTP diretas (exemplos completos em `docs/middleware.md`):
@@ -95,10 +95,10 @@ curl localhost:8080/_lookup
 
 - Cliente manual para testes pontuais de cada protocolo (`--host 127.0.0.1` para ignorar o `.env`):
 ```bash
-python3 scripts/pay.py -p http
-python3 scripts/pay.py -p tcp
-python3 scripts/pay.py -p udp
-python3 scripts/pay.py -p grpc
+python3 scripts/unidade2/pay.py -p http
+python3 scripts/unidade2/pay.py -p tcp
+python3 scripts/unidade2/pay.py -p udp
+python3 scripts/unidade2/pay.py -p grpc
 ```
 
 ## Unidade 3: microsserviços Spring
@@ -120,18 +120,18 @@ Local (precisa de Docker, `uvx` e credenciais AWS para o Bedrock). O `make sprin
 ```bash
 make run spring
 curl -X POST localhost:8000/payments -H 'Content-Type: application/json' -d '{"mid":"100202604812345","operation":"PAYMENT","cardNumber":"5555555555554444","expMonth":12,"expYear":2028,"amount":3300,"installments":1}'
-jmeter -n -t scripts/dpb-u3-load-test.jmx -JTHREADS=6 -JDURATION=120 -JRPM=480 -l out.jtl
+jmeter -n -t scripts/demo/jmeter/carga.jmx -JDURATION=120 -l out.jtl
 ```
 
 Demonstrações na AWS: [scripts/demo/README.md](scripts/demo/README.md) (scripts numerados e coleção do Insomnia).
 
-Knee e Usable Capacity: `scripts/demo/11-knee.sh <ip da infra>` e `python3 scripts/demo/11-knee.py knee/step-*.jtl` (com o rate limit do gateway levantado durante a medição).
+Knee e Usable Capacity: `scripts/demo/10-knee.sh` (levanta o rate limit do gateway durante a medição e o restaura no fim).
 
 AWS: `cloud/deploy.sh` (Terraform mais deploy dos jars; o Config Server lê o GitHub, então commite `dpb-config-repo/` antes).
 
 ## Controle de Instâncias (AWS)
 
 ```bash
-./scripts/manage-authorizers.sh down   # Desliga instâncias do Authorizer para injeção de falha
-./scripts/manage-authorizers.sh up     # Liga instâncias do Authorizer para validar auto-registro
+./scripts/unidade2/manage-authorizers.sh down   # Desliga instâncias do Authorizer para injeção de falha
+./scripts/unidade2/manage-authorizers.sh up     # Liga instâncias do Authorizer para validar auto-registro
 ```

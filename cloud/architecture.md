@@ -123,16 +123,16 @@ Após o deploy, o script exibirá o **IP Público Fixo do Gateway**.
 Execute os testes apontando para a nuvem:
 ```bash
 # Executar 20 pagamentos via UDP:
-GATEWAY_HOST="<IP_PUBLICO_GATEWAY>" ./run-20-payments.sh udp
+GATEWAY_HOST="<IP_PUBLICO_GATEWAY>" ./scripts/unidade2/run-20-payments.sh udp
 
 # Executar 20 pagamentos via TCP:
-GATEWAY_HOST="<IP_PUBLICO_GATEWAY>" ./run-20-payments.sh tcp
+GATEWAY_HOST="<IP_PUBLICO_GATEWAY>" ./scripts/unidade2/run-20-payments.sh tcp
 
 # Executar 20 pagamentos via HTTP:
-GATEWAY_HOST="<IP_PUBLICO_GATEWAY>" ./run-20-payments.sh http
+GATEWAY_HOST="<IP_PUBLICO_GATEWAY>" ./scripts/unidade2/run-20-payments.sh http
 
 # Executar 20 pagamentos via gRPC:
-GATEWAY_HOST="<IP_PUBLICO_GATEWAY>" ./run-20-payments.sh grpc
+GATEWAY_HOST="<IP_PUBLICO_GATEWAY>" ./scripts/unidade2/run-20-payments.sh grpc
 ```
 
 ### Passo 3: Escalar o Authorizer (Ex: subir 4 instâncias)
