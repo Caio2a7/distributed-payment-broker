@@ -4,12 +4,12 @@ Os scripts leem os IPs do `terraform output` (em `cloud/`) e entram por SSH com 
 
 | Script | Requisito | O que mostra |
 |---|---|---|
-| `01-tunel.sh` | — | Túnel SSH para a EC2 apps (`localhost` 8100, 8101, 8300, 8301, 8500). Deixe aberto. |
+| `01-tunel.sh` | — | Abre em segundo plano o túnel SSH para a EC2 apps (`localhost` 8100, 8101, 8300, 8301, 8500) e espera responder. `01-tunel.sh fechar` fecha. |
 | `02-preparar.sh` | — | Zera a memória do chat, desliga o Chaos Monkey, mostra a saúde dos serviços e o estado dos circuit breakers. Rode antes de gravar. |
 | `03-rate-limit.sh` | 3. API Gateway | 60 pagamentos ao mesmo tempo: passa a rajada (20) e o resto volta 429. |
 | `04-fail-fast.sh` | 4. Config Server | Orchestrator apontando para um Config Server inexistente não sobe. |
 | `05-refresh.sh 4000` | 4. Config Server | Muda `dpb.max-amount`, faz push e chama `/actuator/refresh` nos dois orchestrators. Pagamento acima de R$ 40,00 volta 422. Depois rode `05-refresh.sh 5000000`. |
-| `06-vault.sh` | 8. Vault | Chaves de `secret/dpb-ai`, sem os valores, e o `dpb-ai` conectado ao Postgres com a senha lida do Vault. |
+| `06-vault.sh` | 8. Vault | Chaves de `secret/dpb-ai`, sem os valores, e o `dpb-ai` conectado ao Postgres com a senha lida do Vault. Copia o token para a área de transferência: cole na UI do Vault (`:8200/ui`, Method Token). |
 | `07-jmeter.sh` | 9 a 12 | JMeter com interface (`jmeter/carga.jmx`): 8 usuários (acima de 5 e abaixo do Knee de 12), 8 req/s, 15 min. Summary Report com 0% de erro, gráfico de requisições por segundo (verde sucesso, vermelho falha); a árvore "Erros" mostra só as falhas. |
 | `08-chaos-monkey.sh` | 9 a 12 | Com carga rodando: Chaos Monkey de exceções nos dois `dpb-ai` e legado (`dpb-broker`) parado, até `dpbAi` e `legacy` abrirem; depois o Lambda fica sem concorrência (429) e `validation` abre. Termina com os 6 CBs ABERTOS. |
 | `09-parar-chaos-monkey.sh` | 9 a 12 | Libera o Lambda, religa o legado e desliga o Chaos Monkey; espera os 6 CBs passarem por MEIO ABERTO até FECHADO. |
