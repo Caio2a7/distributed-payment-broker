@@ -18,6 +18,19 @@ spring:
               uri: lb://DPB-ORCHESTRATOR
               predicates:
                 - Path=/payments/**,/assistant/**
+              filters:
+                # so falha de conexao: a requisicao nao chegou ao orchestrator; o lb:// escolhe outra instancia
+                - name: Retry
+                  args:
+                    retries: 2
+                    methods: GET,POST
+                    series:
+                    exceptions: java.io.IOException
+                    backoff:
+                      firstBackoff: 50ms
+                      maxBackoff: 500ms
+                      factor: 2
+                      basedOnPreviousValue: false
           default-filters:
             - name: RequestRateLimiter
               args:
