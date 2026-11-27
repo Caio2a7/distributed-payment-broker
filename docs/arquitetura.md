@@ -100,7 +100,7 @@ Antes de gravar, rode `02-preparar.sh` (zera a memória do chat e desliga o caos
 
 ## Knee e Usable Capacity (AWS, 04/12)
 
-Degraus de 60 s com `scripts/demo/10-knee.sh` (plano `jmeter/knee.jmx`, análise em `10-knee.py`); o rate limit do gateway sobe só durante a medição.
+Medição em degraus de 60 s com `scripts/demo/10-knee.sh`; o rate limit do gateway sobe só durante a medição. O plano atual (`jmeter/knee.jmx`) sobe de 2 a 18 usuários, mais 2 a cada 40 s, e o tearDown "Knee e Usable Capacity" calcula a mesma tabela no próprio JMeter.
 
 | Usuários | Vazão (req/s) | Média (ms) | p95 (ms) | Erros |
 |---|---|---|---|---|

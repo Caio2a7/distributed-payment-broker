@@ -8,7 +8,4 @@ rate_limit() {
 }
 rate_limit 10000 20000
 trap 'rate_limit 10 20' EXIT
-out="$ROOT/knee.jtl"
-rm -f "$out"
-jmeter -t "$ROOT/scripts/demo/jmeter/knee.jmx" -JHOST="$INFRA" -JOUT="$out" "$@"
-python3 "$ROOT/scripts/demo/10-knee.py" "$out"
+jmeter -t "$ROOT/scripts/demo/jmeter/knee.jmx" "${JMETER_OPTS[@]}" -JHOST="$INFRA" "$@"
