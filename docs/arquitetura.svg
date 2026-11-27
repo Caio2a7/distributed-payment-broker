@@ -18,7 +18,7 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <rect x="40" y="102" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#3D8FFF" stroke-width="2.5"/>
 <image href="icones/bedrock.png" x="50" y="115.0" width="30" height="30"/>
 <text x="90" y="127.0" class="t">Nova 2 Lite</text>
-<text x="90" y="144.0" class="s">chat · Titan v2 embeddings</text>
+<text x="90" y="144.0" class="s">chat - Titan v2 embeddings</text>
 <rect x="330" y="60" width="280" height="120" rx="14" fill="#FFF4E5" stroke="#FF9900" stroke-width="2.5"/>
 <image href="icones/lambda.svg" x="340" y="69" width="24" height="24"/>
 <text x="372" y="87" class="c" fill="#FF9900">Serverless</text>
@@ -32,7 +32,7 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <rect x="690" y="102" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
 <image href="icones/spring.svg" x="700" y="115.0" width="30" height="30"/>
 <text x="740" y="127.0" class="t">API Gateway</text>
-<text x="740" y="144.0" class="s">Spring Cloud · rate limit Redis</text>
+<text x="740" y="144.0" class="s">Spring Cloud - rate limit Redis</text>
 <rect x="20" y="225" width="930" height="140" rx="14" fill="#F3FBF5" stroke="#2DA44E" stroke-width="2.5"/>
 <image href="icones/ec2.svg" x="30" y="234" width="24" height="24"/>
 <text x="62" y="252" class="c" fill="#2DA44E">EC2 apps</text>
@@ -40,7 +40,7 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <rect x="40" y="273" width="230" height="56" rx="10" fill="#FFFFFF" stroke="#E10098" stroke-width="2.5"/>
 <image href="icones/graphql.svg" x="50" y="286.0" width="30" height="30"/>
 <text x="90" y="298.0" class="t">dpb-ai ×2</text>
-<text x="90" y="315.0" class="s">Spring AI · Bedrock</text>
+<text x="90" y="315.0" class="s">Spring AI - Bedrock</text>
 <rect x="696" y="267" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
 <rect x="690" y="273" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
 <image href="icones/spring.svg" x="700" y="286.0" width="30" height="30"/>
@@ -52,7 +52,7 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <rect x="40" y="455" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#336791" stroke-width="2.5"/>
 <image href="icones/postgresql.svg" x="50" y="468.0" width="30" height="30"/>
 <text x="90" y="480.0" class="t">PostgreSQL</text>
-<text x="90" y="497.0" class="s">pgvector · vector store</text>
+<text x="90" y="497.0" class="s">pgvector - vector store</text>
 <rect x="455" y="415" width="495" height="120" rx="14" fill="#F8F5FF" stroke="#8250DF" stroke-width="2.5"/>
 <image href="icones/ec2.svg" x="465" y="424" width="24" height="24"/>
 <text x="497" y="442" class="c" fill="#8250DF">EC2 legado</text>
@@ -71,7 +71,7 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <rect x="965" y="60" width="215" height="475" rx="14" fill="#F6F8FA" stroke="#57606A" stroke-width="2.5" stroke-dasharray="8 6"/>
 <image href="icones/ec2.svg" x="975" y="69" width="24" height="24"/>
 <text x="1007" y="87" class="c" fill="#57606A">Plataforma</text>
-<text x="980" y="110" class="s">EC2 infra · usada por todos</text>
+<text x="980" y="110" class="s">EC2 infra - usada por todos</text>
 <rect x="980" y="130" width="185" height="56" rx="10" fill="#FFFFFF" stroke="#E50914" stroke-width="2.5"/>
 <image href="icones/netflix-oss.png" x="990" y="143.0" width="30" height="30"/>
 <text x="1030" y="155.0" class="t">Eureka</text>
@@ -87,7 +87,7 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <rect x="980" y="405" width="185" height="76" rx="10" fill="#FFFFFF" stroke="#F46800" stroke-width="2.5"/>
 <image href="icones/grafana.svg" x="990" y="428.0" width="30" height="30"/>
 <text x="1030" y="440.0" class="t">Observabilidade</text>
-<text x="1030" y="457.0" class="s">Prometheus · Grafana</text>
+<text x="1030" y="457.0" class="s">Prometheus - Grafana</text>
 <text x="1030" y="474" class="s">Zipkin</text>
 <path d="M900,12 L900,100" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
 <text x="890" y="40" class="ra" text-anchor="end">cliente (HTTP)</text>
@@ -104,7 +104,7 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <path d="M210,329 L210,453" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
 <text x="220" y="395" class="ra" text-anchor="start">RAG</text>
 <path d="M150,266 L150,160" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<text x="160" y="212" class="ra" text-anchor="start">LLM + embeddings · Timeout 25 s</text>
+<text x="160" y="212" class="ra" text-anchor="start">LLM + embeddings - Timeout 25 s</text>
 <path d="M805,483 L783,483" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
 <path d="M605,483 L592,483" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
 </svg>
