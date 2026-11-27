@@ -103,7 +103,7 @@ python3 scripts/pay.py -p grpc
 
 ## Unidade 3: microsserviços Spring
 
-Serviços em volta do legado (detalhes e decisões em [TO-DO.md](TO-DO.md), 12 fatores em [docs/doze-fatores.md](docs/doze-fatores.md)):
+Serviços em volta do legado (detalhes e decisões em [TO-DO.md](TO-DO.md), 12 fatores em [docs/doze-fatores.md](docs/doze-fatores.md), quadro e roteiro em [docs/arquitetura.md](docs/arquitetura.md)):
 
 | Serviço | Porta | Papel |
 |---|---|---|
@@ -124,6 +124,8 @@ make run spring
 curl -X POST localhost:8000/payments -H 'Content-Type: application/json' -d '{"mid":"100202604812345","operation":"PAYMENT","cardNumber":"5555555555554444","expMonth":12,"expYear":2028,"amount":3300,"installments":1}'
 jmeter -n -t scripts/dpb-u3-load-test.jmx -JTHREADS=6 -JDURATION=120 -JRPM=480 -l out.jtl  # RPM somado; o gateway limita 10 req/s por IP
 ```
+
+Knee e Usable Capacity: `scripts/knee.sh <ip da infra>` e `python3 scripts/knee.py knee/step-*.jtl` (com o rate limit do gateway levantado; ver o cabeçalho do script).
 
 AWS: `cloud/deploy.sh` (Terraform mais deploy dos jars; o Config Server lê o GitHub, então commite `dpb-config-repo/` antes).
 
