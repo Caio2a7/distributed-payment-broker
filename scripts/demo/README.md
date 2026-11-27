@@ -1,6 +1,6 @@
 # Demonstrações da unidade 3
 
-Os scripts leem os IPs do `terraform output` (em `cloud/`) e entram por SSH com `cloud/dpb-key.pem`. Os requests ficam no Insomnia, no projeto `DPB` e na coleção `DPB - Unidade 3`; para importar em outra máquina, use `dpb.insomnia.json`. O Chaos Monkey, o actuator, o GraphQL e o MCP não têm porta pública: o Insomnia chega a eles por `localhost`, com o túnel do `01-tunel.sh` aberto.
+Os scripts leem os IPs do `terraform output` (em `cloud/`) e entram por SSH com `cloud/dpb-key.pem`. Os requests ficam no Insomnia em duas coleções: `DPB (cloud)` (`dpb-cloud.insomnia.json`, aponta para a AWS) e `DPB (localhost)` (`dpb-localhost.insomnia.json`, aponta para o `make run spring` na máquina). Na cloud, o Chaos Monkey, o actuator, o GraphQL e o MCP não têm porta pública: o Insomnia chega a eles por `localhost`, com o túnel do `01-tunel.sh` aberto.
 
 | Script | Requisito | O que mostra |
 |---|---|---|
@@ -26,21 +26,15 @@ Os scripts do JMeter repassam argumentos extras ao `jmeter` (ex.: `07-jmeter.sh 
 
 ## Coleção do Insomnia
 
-| Pasta | Requisito | Precisa do túnel |
+| Pasta | Requisito | Túnel (só na cloud) |
 |---|---|---|
-| 01 Pagamentos | 3, 6, 7, 13 | não |
-| 02 Assistente | 13 e 14 (memória, MCP próprio, MCP `fetch`, RAG). Rode em ordem, depois do `02-preparar.sh`. | não |
-| 03 Eureka | 2 | não |
-| 04 Config Server | 4 | não |
-| 05 Refresh dinâmico | 4 | sim |
-| 06 Resiliência | 9 a 12 | sim |
-| 07 Chaos Monkey | 9 a 12 | sim |
-| 08 GraphQL do dpb-ai | 5 | sim |
-| 09 MCP server próprio | 13 | sim |
-| 10 Lambda de validação | 7 | não |
-| 11 Observabilidade | 6, 9 a 12 | não |
+| 1. Pagamento | 3, 6, 7, 13 | não |
+| 2. Assistente | 13 e 14 (memória, MCP próprio, MCP `fetch`, RAG). Rode em ordem, depois do `02-preparar.sh`. | não |
+| 3. Lambda de validação | 7 | não |
+| 4. Bastidores (circuit breakers, Chaos Monkey, GraphQL, MCP server) | 5, 9 a 13 | sim |
+| 5. Infra (Eureka e Config) | 2 e 4 | não |
 
-As variáveis ficam no Base Environment: `infra`, `gateway`, `mid` (o lojista `100202607965432`), `orq1`, `orq2`, `ai`, `mcp` e `lambda`. Se o `terraform apply` trocar os IPs, atualize `infra` (EC2 infra) e `gateway` (EC2 api-gateway).
+Refresh da config e caos rodam pelos scripts `05-refresh.sh` e `08-chaos-monkey.sh`. As variáveis ficam no Base Environment de cada coleção: `gateway`, `lambda`, `eureka`, `config`, `orchestrator`, `ai`, `mcp` e `mid` (o lojista `100202607965432`). Se o `terraform apply` trocar os IPs, atualize `gateway`, `eureka` e `config` na `DPB (cloud)`.
 
 ## URLs (EC2 infra 32.200.98.212, API Gateway 3.238.78.42)
 
@@ -52,7 +46,7 @@ As variáveis ficam no Base Environment: `infra`, `gateway`, `mid` (o lojista `1
 | Grafana | `http://32.200.98.212:3000`, dashboard "DPB - Unidade 3" |
 | Zipkin | `http://32.200.98.212:9411` |
 | Prometheus | `http://32.200.98.212:9091` |
-| Lambda | `https://x757cpf6ygxa6jwznuqk57tobm0mmvbz.lambda-url.us-east-1.on.aws/` |
+| Lambda | `https://x757cpf6ygxa6jwznuqk57tobm0mmvbz.lambda-url.us-east-1.on.aws/validate` |
 | Actuator, Chaos Monkey | `http://localhost:8100` e `:8101` (com o túnel) |
 | GraphQL | `http://localhost:8300/graphql` (com o túnel) |
 | MCP | `http://localhost:8500/mcp` (com o túnel) |
