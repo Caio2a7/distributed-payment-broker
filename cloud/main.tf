@@ -319,7 +319,7 @@ resource "aws_security_group" "gateway_sg" {
 }
 
 resource "aws_security_group" "infra_sg" {
-  name        = "dpb-infra-sg"
+  name        = "dpb-plataforma-sg"
   description = "Eureka, Config, Vault e observabilidade"
   vpc_id      = aws_vpc.dpb_vpc.id
 
@@ -351,7 +351,7 @@ resource "aws_security_group" "infra_sg" {
   }
 
   tags = {
-    Name = "dpb-infra-sg"
+    Name = "dpb-plataforma-sg"
   }
 }
 
