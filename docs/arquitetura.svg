@@ -96,7 +96,7 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <image href="icones/redis.svg" x="990" y="25.0" width="30" height="30"/>
 <text x="1030" y="37.0" class="t">Redis</text>
 <text x="1030" y="54.0" class="s">baldes do rate limit</text>
-<path d="M902,40 L978,40" fill="none" stroke="#1F4E99" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#m-azul)"/>
+<path d="M930,118 L957,118 L957,40 L978,40" fill="none" stroke="#1F4E99" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#m-azul)"/>
 <path d="M810,158 L810,265" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
 <text x="820" y="207" class="ra">retry (lb://)</text>
 <path d="M690,288 L470,288 L470,160" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
