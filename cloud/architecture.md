@@ -7,8 +7,8 @@ Este documento descreve a topologia de rede, controle de portas via Network ACL 
 ## 1. Topologia de Rede e Padrão de Auto-Registro (Self-Registration)
 
 A infraestrutura é provisionada em uma **VPC dedicada** com roteamento interno e padrão **Self-Registration (Auto-Registro)**:
-* O **`dpb-gateway`** é a âncora fixa do cluster: possui **Elastic IP público fixo** e **IP privado estático `10.0.1.10`**.
-* O **`dpb-ledger`** e as instâncias do **`dpb-authorizer`** recebem IPs privados dinâmicos via DHCP da VPC e se conectam proativamente ao Gateway em `10.0.1.10:9090`, registrando-se via socket TCP permanente (**Single-Socket Channel**).
+* O **`dpb-broker`** é a âncora fixa do cluster: possui **Elastic IP público fixo** e **IP privado estático `10.0.1.10`**.
+* O **`dpb-ledger`** e as instâncias do **`dpb-authorizer`** recebem IPs privados dinâmicos via DHCP da VPC e se conectam proativamente ao Broker em `10.0.1.10:9090`, registrando-se via socket TCP permanente (**Single-Socket Channel**).
 
 ```text
                                   INTERNET (JMeter / Clientes)
@@ -32,7 +32,7 @@ A infraestrutura é provisionada em uma **VPC dedicada** com roteamento interno 
 │  - Regras 160/170: Portas Efêmeras de Retorno (1024-65535)                          │
 │                                                                                     │
 │  ┌───────────────────────────────────────────────────────────────────────────────┐  │
-│  │ [EC2: dpb-gateway] (t3.micro - Amazon Linux 2023)                            │  │
+│  │ [EC2: dpb-broker] (t3.micro - Amazon Linux 2023)                             │  │
 │  │ - IP Público Fixo: AWS Elastic IP (EIP)                                      │  │
 │  │ - IP Privado Fixo: 10.0.1.10 (Âncora do Cluster)                              │  │
 │  │ - Portas Públicas: 22 (SSH), 9090 (UDP/TCP), 8080 (HTTP), 50051 (gRPC)        │  │
@@ -60,7 +60,7 @@ Todas as instâncias utilizam **`t3.micro`** com virtualização HVM e sistema o
 
 | Componente | Papel | Estado | Tipo EC2 | IP Privado | IP Público | Portas de Entrada |
 | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| **`dpb-gateway`** | API Gateway & Load Balancer | Stateless | `t3.micro` | `10.0.1.10` (Fixo) | **Elastic IP** (Fixo) | `22`, `9090` (UDP/TCP), `8080`, `50051` |
+| **`dpb-broker`** | API Gateway & Load Balancer | Stateless | `t3.micro` | `10.0.1.10` (Fixo) | **Elastic IP** (Fixo) | `22`, `9090` (UDP/TCP), `8080`, `50051` |
 | **`dpb-ledger`** | Banco & Livro-Razão Contábil | **Stateful** | `t3.micro` | Dinâmico (DHCP) | Dinâmico (SSH) | `22` (SSH) + VPC Interna (`10.0.0.0/16`) |
 | **`dpb-authorizer`** | Autorizador de Cartões (count = N) | **Stateless** | `t3.micro` | Dinâmico (DHCP) | Dinâmico (SSH) | `22` (SSH) + VPC Interna (`10.0.0.0/16`) |
 
@@ -73,7 +73,7 @@ Todas as instâncias utilizam **`t3.micro`** com virtualização HVM e sistema o
 ## 3. Padrões Distribuídos Aplicados na Nuvem
 
 1. **Single-Socket Channel (*Patterns of Distributed Systems*):**
-   * Os nós internos conectam no Gateway em `10.0.1.10:9090` e mantêm uma única conexão TCP aberta continuamente.
+   * Os nós internos conectam no Broker em `10.0.1.10:9090` e mantêm uma única conexão TCP aberta continuamente.
    * Elimina o custo de conexão/desconexão e previne esgotamento de portas no kernel sob alta carga.
    * Possui timeout de proteção configurado como $10 \times \text{heartbeatInterval}$ ($30\text{ segundos}$).
 
@@ -81,7 +81,7 @@ Todas as instâncias utilizam **`t3.micro`** com virtualização HVM e sistema o
    * Implementado no `dpb-ledger`. O recebimento de rede enfileira as requisições em uma `BlockingQueue` concorrente e uma única thread dedicada processa as alterações de saldo de forma estritamente sequencial, eliminando qualquer condição de corrida no saldo das lojas.
 
 3. **Self-Registration & Service Discovery:**
-   * Ledger e Authorizers enviam `REGISTER` ao subir, com os Object Ids que hospedam e a duração do lease. O Gateway os guarda no `Lookup` do middleware (ver `docs/middleware.md`).
+   * Ledger e Authorizers enviam `REGISTER` ao subir, com os Object Ids que hospedam e a duração do lease. O Broker os guarda no `Lookup` do middleware (ver `docs/middleware.md`).
 
 4. **Heartbeat & Resiliência (Leasing):**
    * Cada nó envia `HEARTBEAT` a cada 3 segundos, renovando seu lease de 9 segundos. Lease vencido ou conexão caída removem o nó do `Lookup`.
@@ -118,21 +118,21 @@ A partir da raiz do repositório:
 ```
 
 ### Passo 2: Testar com o Cliente Python ou JMeter
-Após o deploy, o script exibirá o **IP Público Fixo do Gateway**.
+Após o deploy, o script exibirá o **IP Público Fixo do Broker**.
 
 Execute os testes apontando para a nuvem:
 ```bash
 # Executar 20 pagamentos via UDP:
-GATEWAY_HOST="<IP_PUBLICO_GATEWAY>" ./scripts/unidade2/run-20-payments.sh udp
+BROKER_HOST="<IP_PUBLICO_BROKER>" ./scripts/unidade2/run-20-payments.sh udp
 
 # Executar 20 pagamentos via TCP:
-GATEWAY_HOST="<IP_PUBLICO_GATEWAY>" ./scripts/unidade2/run-20-payments.sh tcp
+BROKER_HOST="<IP_PUBLICO_BROKER>" ./scripts/unidade2/run-20-payments.sh tcp
 
 # Executar 20 pagamentos via HTTP:
-GATEWAY_HOST="<IP_PUBLICO_GATEWAY>" ./scripts/unidade2/run-20-payments.sh http
+BROKER_HOST="<IP_PUBLICO_BROKER>" ./scripts/unidade2/run-20-payments.sh http
 
 # Executar 20 pagamentos via gRPC:
-GATEWAY_HOST="<IP_PUBLICO_GATEWAY>" ./scripts/unidade2/run-20-payments.sh grpc
+BROKER_HOST="<IP_PUBLICO_BROKER>" ./scripts/unidade2/run-20-payments.sh grpc
 ```
 
 ### Passo 3: Escalar o Authorizer (Ex: subir 4 instâncias)
