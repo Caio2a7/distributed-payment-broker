@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package payment;
 
-option java_package = "br.ufrn.dpb.gateway.grpc";
+option java_package = "br.ufrn.dpb.broker.grpc";
 option java_outer_classname = "PaymentProto";
 
 service PaymentService {

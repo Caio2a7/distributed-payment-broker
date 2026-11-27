@@ -1,7 +1,7 @@
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 INFRA=${INFRA:-$(terraform -chdir="$ROOT/cloud" output -raw infra_public_ip)}
 APPS=${APPS:-$(terraform -chdir="$ROOT/cloud" output -raw apps_public_ip)}
-LEGADO=${LEGADO:-$(terraform -chdir="$ROOT/cloud" output -raw gateway_public_ip)}
+LEGADO=${LEGADO:-$(terraform -chdir="$ROOT/cloud" output -raw broker_public_ip)}
 export AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:-us-east-1}
 SSH_OPTS=(-i "$ROOT/cloud/dpb-key.pem" -o StrictHostKeyChecking=no -o LogLevel=ERROR)
 JMETER_OPTS=(-Jsave_automatically_before_run=false -JjmeterPlugin.customColorsDispatcher=custompalette -JjmeterPlugin.customColorsDispatcher.options=D62728,2CA02C)

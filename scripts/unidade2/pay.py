@@ -28,10 +28,10 @@ def _load_env_file():
 _load_env_file()
 
 
-GATEWAY_UDP_PORT = 9090
-GATEWAY_TCP_PORT = 9090
-GATEWAY_HTTP_PORT = 8080
-GATEWAY_GRPC_PORT = 50051
+BROKER_UDP_PORT = 9090
+BROKER_TCP_PORT = 9090
+BROKER_HTTP_PORT = 8080
+BROKER_GRPC_PORT = 50051
 
 REGISTERED_MIDS = [
     "100202604812345",  # O Boticário
@@ -49,7 +49,7 @@ def send_udp(host, packet, req_id, gross_amount, mid):
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.settimeout(3.0)
     try:
-        sock.sendto(packet, (host, GATEWAY_UDP_PORT))
+        sock.sendto(packet, (host, BROKER_UDP_PORT))
         resp_data, _ = sock.recvfrom(1024)
         print_binary_response(resp_data, "UDP", req_id, gross_amount, mid)
     finally:
@@ -59,7 +59,7 @@ def send_tcp(host, packet, req_id, gross_amount, mid):
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.settimeout(3.0)
     try:
-        sock.connect((host, GATEWAY_TCP_PORT))
+        sock.connect((host, BROKER_TCP_PORT))
         framed = struct.pack(">i", len(packet)) + packet
         sock.sendall(framed)
 
@@ -80,7 +80,7 @@ def send_tcp(host, packet, req_id, gross_amount, mid):
         sock.close()
 
 def send_http(host, mid, card, amount, installments, op, month, year, req_id):
-    url = f"http://{host}:{GATEWAY_HTTP_PORT}/payments/authorize"
+    url = f"http://{host}:{BROKER_HTTP_PORT}/payments/authorize"
     payload = {
         "mid": mid,
         "cardNumber": card,
@@ -107,7 +107,7 @@ def send_http(host, mid, card, amount, installments, op, month, year, req_id):
         print(f"[FALHA] Req #{req_id:02d} [HTTP] | {e}")
 
 def send_grpc(host, packet, req_id, gross_amount, mid):
-    channel = grpc.insecure_channel(f"{host}:{GATEWAY_GRPC_PORT}")
+    channel = grpc.insecure_channel(f"{host}:{BROKER_GRPC_PORT}")
     stream_fn = channel.stream_stream("/payment.PaymentService/ProcessPaymentStream")
 
     def req_gen():
@@ -142,9 +142,9 @@ def print_binary_response(resp_data, proto_label, req_id, gross_amount, mid):
         print(f"[WARN] Req #{resp_req_id:02d} [{proto_label}] | Tipo inesperado: {resp_type}")
 
 def main():
-    default_host = os.environ.get("GATEWAY_HOST", "127.0.0.1")
-    parser = argparse.ArgumentParser(description="Cliente de Pagamento Multi-Protocolo (UDP, TCP, HTTP, gRPC) para o DPB Gateway")
-    parser.add_argument("--host", default=default_host, help="Host do Gateway (padrao: GATEWAY_HOST ou 127.0.0.1)")
+    default_host = os.environ.get("BROKER_HOST", "127.0.0.1")
+    parser = argparse.ArgumentParser(description="Cliente de Pagamento Multi-Protocolo (UDP, TCP, HTTP, gRPC) para o DPB Broker")
+    parser.add_argument("--host", default=default_host, help="Host do Broker (padrao: BROKER_HOST ou 127.0.0.1)")
     parser.add_argument("-p", "--protocol", choices=["udp", "tcp", "http", "grpc"], default="udp", help="Protocolo a ser testado (udp, tcp, http, grpc)")
     parser.add_argument("--mid", default=None, help="MID do lojista (15 dígitos). Se omitido, sorteia aleatoriamente entre os cadastrados.")
     parser.add_argument("--card", default="4111111111111111", help="Número do cartão de crédito (Visa válido)")
@@ -194,7 +194,7 @@ def main():
         elif args.protocol == "grpc":
             send_grpc(args.host, packet, args.req_id, args.amount, mid)
     except socket.timeout:
-        print(f"[TIMEOUT] Req #{args.req_id:02d} [{args.protocol.upper()}] | Sem resposta do Gateway em {args.host}")
+        print(f"[TIMEOUT] Req #{args.req_id:02d} [{args.protocol.upper()}] | Sem resposta do Broker em {args.host}")
         sys.exit(1)
     except Exception as e:
         print(f"[FALHA] Req #{args.req_id:02d} [{args.protocol.upper()}] | {e}")

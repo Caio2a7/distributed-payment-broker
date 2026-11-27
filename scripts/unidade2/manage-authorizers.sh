@@ -79,10 +79,10 @@ if [ "$ACTION" = "up" ]; then
     
     for i in $(seq 1 10); do
         sleep 2
-        echo "Verificando conexao no Gateway... ($((i * 2))s)"
+        echo "Verificando conexao no Broker... ($((i * 2))s)"
     done
 
-    echo "Instancias do Authorizer estao ativas e conectadas ao Gateway."
+    echo "Instancias do Authorizer estao ativas e conectadas ao Broker."
     echo "No JMeter: as instancias se auto-registraram e a taxa de erro caira para 0%."
     exit 0
 fi

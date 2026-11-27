@@ -15,8 +15,8 @@ import java.util.logging.Logger;
 
 public class Main {
     public static void main(String[] args) {
-        String gatewayHost = args.length > 0 ? args[0] : System.getenv().getOrDefault("GATEWAY_HOST", "localhost");
-        int gatewayPort = args.length > 1 ? Integer.parseInt(args[1]) : Integer.parseInt(System.getenv().getOrDefault("GATEWAY_PORT", "9090"));
+        String brokerHost = args.length > 0 ? args[0] : System.getenv().getOrDefault("BROKER_HOST", "localhost");
+        int brokerPort = args.length > 1 ? Integer.parseInt(args[1]) : Integer.parseInt(System.getenv().getOrDefault("BROKER_PORT", "9090"));
 
         System.setProperty("java.util.logging.SimpleFormatter.format",
             "%1$tT.%1$tL [\u001B[34mLEDGER\u001B[0m] [\u001B[34m%4$s\u001B[0m] %3$s - %5$s%6$s%n");
@@ -37,7 +37,7 @@ public class Main {
         broker.addInterceptor(new LoggingInterceptor());
         broker.register(LedgerController.class, () -> new LedgerController(ledgerService), updateQueue);
         broker.register(StatementController.class, StatementController::new);
-        broker.connect(gatewayHost, gatewayPort);
+        broker.connect(brokerHost, brokerPort);
 
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             broker.close();

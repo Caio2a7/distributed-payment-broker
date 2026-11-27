@@ -208,7 +208,7 @@ Na descoberta de serviços (Richardson, *Microservices Patterns*), o equivalente
                           │ HTTP :8080 | TCP :9090 | UDP :9090 | gRPC :50051
                           v
                ┌──────────────────────────────┐
-               │ Gateway = Broker             │  sem objetos próprios
+               │ dpb-broker = Broker central  │  sem objetos próprios
                │  plug-ins + Lookup           │  só localiza e repassa
                └──────────────┬───────────────┘
                               │ 1 conexão TCP por nó, multiplexada, com lease
@@ -226,9 +226,9 @@ Na descoberta de serviços (Richardson, *Microservices Patterns*), o equivalente
 
 | Processo | O que registra | Arquivo |
 |---|---|---|
-| Gateway | 4 plug-ins (HTTP, TCP, UDP, gRPC) e um interceptor; nenhum objeto | `dpb-gateway/src/main/java/br/ufrn/dpb/gateway/Main.java:24` |
-| Authorizer | objetos `payments` e `fees`; um Client Proxy do `ledger`; conecta ao gateway | `dpb-authorizer/src/main/java/br/ufrn/dpb/authorizer/Main.java:25` |
-| Ledger | objetos `ledger` (na Singular Update Queue) e `statement`; conecta ao gateway | `dpb-ledger/src/main/java/br/ufrn/dpb/ledger/Main.java:33` |
+| Broker central | 4 plug-ins (HTTP, TCP, UDP, gRPC) e um interceptor; nenhum objeto | `dpb-broker/src/main/java/br/ufrn/dpb/broker/Main.java:24` |
+| Authorizer | objetos `payments` e `fees`; um Client Proxy do `ledger`; conecta ao broker central | `dpb-authorizer/src/main/java/br/ufrn/dpb/authorizer/Main.java:25` |
+| Ledger | objetos `ledger` (na Singular Update Queue) e `statement`; conecta ao broker central | `dpb-ledger/src/main/java/br/ufrn/dpb/ledger/Main.java:33` |
 
 ## 7. Mapa: padrão do livro -> classe do DPB
 
@@ -260,7 +260,7 @@ flowchart LR
     MS -. usado por .-> IV
 ```
 
-A diferença para o desenho do livro: no livro o Requestor fala direto com o Client Request Handler. No DPB, **tudo passa pelo `Broker.dispatch`**, que decide se a chamada é local ou remota. Assim o mesmo código atende o gateway (só repassa) e os nós (executam).
+A diferença para o desenho do livro: no livro o Requestor fala direto com o Client Request Handler. No DPB, **tudo passa pelo `Broker.dispatch`**, que decide se a chamada é local ou remota. Assim o mesmo código atende o broker central (só repassa) e os nós (executam).
 
 ## 8. Componente a componente
 
@@ -268,15 +268,15 @@ Cada item diz: qual padrão ou arquitetura, como funciona, por que essa escolha 
 
 ### 8.1 Broker (núcleo)
 
-- **Arquitetura:** padrão Broker, variante **indireta em estrela**: todo tráfego externo entra pelo gateway.
+- **Arquitetura:** padrão Broker, variante **indireta em estrela**: todo tráfego externo entra pelo broker central.
 - **Como funciona:** `dispatch` (`M/broker/Broker.java:95`) passa a invocação pela cadeia de interceptors e chama `route` (`:110`), que decide:
   1. o objeto é deste processo? Executa local (`local`, `:129`);
   2. senão, alguém registrou esse objeto no Lookup? Repassa pela conexão desse nó (`:114`);
-  3. senão, existe conexão com o gateway (`upstream`)? Manda para ele;
+  3. senão, existe conexão com o broker central (`upstream`)? Manda para ele;
   4. senão, erro `UNAVAILABLE`.
 - `handle` (`:157`) é a porta de entrada do protocolo binário (TCP, UDP e gRPC). Trata REGISTER e HEARTBEAT, e transforma REQUEST/ONEWAY/SYNC em `dispatch`.
-- **Proteção contra laço:** um nó não devolve ao gateway uma chamada que veio do gateway para um objeto que ele não tem. Responde `NOT_FOUND`.
-- **Por quê indireto:** os nós na AWS ficam sem porta aberta; o cliente conhece um só endereço; mantém a arquitetura do trabalho 1. **Custo:** um salto a mais e o gateway como ponto único de falha.
+- **Proteção contra laço:** um nó não devolve ao broker central uma chamada que veio dele para um objeto que ele não tem. Responde `NOT_FOUND`.
+- **Por quê indireto:** os nós na AWS ficam sem porta aberta; o cliente conhece um só endereço; mantém a arquitetura do trabalho 1. **Custo:** um salto a mais e o broker central como ponto único de falha.
 
 ### 8.2 Server Request Handler = Protocol Plug-Ins
 
@@ -288,7 +288,7 @@ Cada item diz: qual padrão ou arquitetura, como funciona, por que essa escolha 
 | HTTP | `M/transport/http/HttpPlugin.java` | JSON, `VERBO /objeto/operação` | servidor HTTP do JDK com **uma thread virtual por requisição**; a resposta sai num Result Callback |
 | TCP | `M/transport/tcp/TcpPlugin.java` | binário com prefixo de tamanho | uma thread de plataforma aceita conexões; **uma thread virtual por conexão** lê as mensagens |
 | UDP | `M/transport/udp/UdpPlugin.java` | binário, um datagrama por mensagem | **uma thread** lê todos os datagramas; responde ao endereço de origem |
-| gRPC | `dpb-gateway/.../server/GrpcPlugin.java` | binário dentro de um stream bidirecional | event loop do Netty (reactor) + threads virtuais |
+| gRPC | `dpb-broker/.../server/GrpcPlugin.java` | binário dentro de um stream bidirecional | event loop do Netty (reactor) + threads virtuais |
 
 - **Por quê:** é o padrão Protocol Plug-In (peso 3,0 em extensão). O gRPC fica **fora** do middleware de propósito, para provar que um protocolo novo entra sem alterar o middleware.
 - **Concorrência:** é um **Half-Sync/Half-Async**. A thread de leitura nunca executa lógica: decodifica, chama `dispatch`, que devolve um `CompletableFuture`, e volta a ler. Quem executa é o executor do objeto (seção 8.9).
@@ -299,7 +299,7 @@ Cada item diz: qual padrão ou arquitetura, como funciona, por que essa escolha 
 - **Como funciona:**
   - `SingleSocketChannel` (`M/channel/SingleSocketChannel.java`) faz o *framing* TCP: escreve `[tamanho][mensagem]` e lê de volta. Usa `ReentrantLock` para não prender a thread virtual ao carrier.
   - `Connection` (`M/transport/tcp/Connection.java`) põe **várias requisições em paralelo na mesma conexão**. Cada envio ganha um `requestId` e um `CompletableFuture` guardado num mapa (`request`, `:73`). A thread de leitura (`readLoop`, `:94`) casa cada resposta com seu future pelo `requestId`. Se nada chegar em 5 s, timeout.
-  - A mesma `Connection` é **bidirecional**: o gateway manda pedidos ao nó e o nó manda pedidos ao gateway (ex.: authorizer chamando o ledger) pelo mesmo socket.
+  - A mesma `Connection` é **bidirecional**: o broker central manda pedidos ao nó e o nó manda pedidos a ele (ex.: authorizer chamando o ledger) pelo mesmo socket.
 - **Por quê:** no trabalho 1 cada nó atendia uma requisição por vez (*stop-and-wait*). Com multiplexação, uma única conexão aguenta muitas requisições simultâneas.
 - **Desvio do livro:** não há uma classe chamada `ClientRequestHandler`; a `Connection` faz esse papel.
 
@@ -310,7 +310,7 @@ Cada item diz: qual padrão ou arquitetura, como funciona, por que essa escolha 
   - `Marshaller` (`M/marshaller/Marshaller.java`): o **envelope** binário. `marshall`/`unmarshall` (`:35`, `:45`) tratam `[tipo][requestId][tamanho][payload]`; `encodeInvocation`/`decodeInvocation` (`:61`, `:78`) tratam `[objectId][operação][encoding][contexto][corpo]`. Também codifica erros e registros.
   - `BinaryCodec`: argumentos **pela ordem e pelo tipo** dos parâmetros do método (`int` 4 B, `long` 8 B, enum = ordinal, record = campos em ordem, `List` = tamanho + itens). Não leva nomes, por isso é compacto.
   - `JsonCodec` (Gson): argumentos **pelo nome do `@Param`**. Legível, ótimo para curl e para a apresentação.
-- **Regra:** a resposta sai no mesmo formato da entrada. O gateway **não decodifica argumentos**: repassa o corpo e o campo `encoding`. Por isso ele não conhece nenhuma classe de negócio.
+- **Regra:** a resposta sai no mesmo formato da entrada. O broker central **não decodifica argumentos**: repassa o corpo e o campo `encoding`. Por isso ele não conhece nenhuma classe de negócio.
 - **Por quê dois formatos:** a spec pede HTTP; o binário mantém o protocolo do trabalho 1 e os testes de carga.
 
 ### 8.5 Invocation Interceptor + Invocation Context
@@ -367,12 +367,12 @@ A reativação lê o arquivo com um filtro de desserialização (`:135`) que só
   - **Lookup** (`M/broker/Lookup.java`): mapa `objectId -> lista de leases`. `register` (`:39`) é chamado quando um nó envia REGISTER; `resolve` (`:65`) faz **round robin** entre os leases vivos; `sweep` (`:75`) remove leases vencidos e fecha a conexão do nó.
   - **Leasing dos nós:** o nó registra com lease de 9 s e envia HEARTBEAT a cada 3 s (`Broker.connect`, `M/broker/Broker.java:204`). Se o nó travar, o lease vence e ele sai do Lookup. Se cair, reconecta a cada 2 s e se registra de novo.
   - `GET /_lookup` mostra as referências registradas.
-- **Arquitetura:** registro com **auto-registro** e **descoberta do lado do servidor** (o gateway resolve, o cliente nem sabe onde está o objeto). Em termos do livro, o gateway funciona como **Location Forwarder**.
+- **Arquitetura:** registro com **auto-registro** e **descoberta do lado do servidor** (o broker central resolve, o cliente nem sabe onde está o objeto). Em termos do livro, o broker central funciona como **Location Forwarder**.
 
 ```mermaid
 sequenceDiagram
     participant N as Nó (Authorizer ou Ledger)
-    participant G as Gateway (Broker.handle)
+    participant G as Broker central (Broker.handle)
     participant L as Lookup
 
     N->>G: conecta TCP :9090
@@ -437,7 +437,7 @@ Com uma só thread aplicando créditos e estornos, o saldo nunca sofre condiçã
 sequenceDiagram
     autonumber
     participant C as curl
-    box Gateway
+    box Broker central
         participant GH as HttpPlugin (SRH)
         participant GB as Broker + Interceptor
         participant GL as Lookup
@@ -498,7 +498,7 @@ Pelo protocolo binário (`pay.py`, TCP/UDP/gRPC) o fluxo é igual. Mudam só o p
 
 | Componente | Arquitetura / padrão escolhido | Alternativas que existiam | Arquivos |
 |---|---|---|---|
-| Topologia | Broker **indireto** em estrela (API Gateway) | broker direto (RMI), peer-to-peer | `M/broker/Broker.java`, `dpb-gateway/.../Main.java` |
+| Topologia | Broker **indireto** em estrela (Broker central + Location Forwarder) | broker direto (RMI), peer-to-peer | `M/broker/Broker.java`, `dpb-broker/.../Main.java` |
 | Estilo de comunicação | **objetos distribuídos** (RMI-like) com entrada **REST** (HTTP/JSON) e **RPC binário** | MOM, pub/sub | todo o `M/` |
 | Server Request Handler | **Protocol Plug-Ins** que só traduzem para `Invocation` | um servidor escrito à mão por protocolo (trabalho 1) | `M/transport/**`, `GrpcPlugin.java` |
 | Concorrência na entrada | **Half-Sync/Half-Async**: leitura não bloqueia, execução em outro executor | iterativo, pool fixo | `Connection.readLoop`, `Broker.local` |
@@ -507,7 +507,7 @@ Pelo protocolo binário (`pay.py`, TCP/UDP/gRPC) o fluxo é igual. Mudam só o p
 | Invoker | despacho por **reflexão** sobre `@RemoteObject`/`@MethodMapping`/`@Param` | despachar por tipo de mensagem (trabalho 1) | `M/invoker/Invoker.java` |
 | Ciclo de vida | Static+Lazy, Per-Request, Pooling, Client-Dependent+Leasing+Passivation | instância única para tudo | `M/lifecycle/InstanceManager.java` |
 | Identificação | Object Id + AOR `dpb://ip:porta/id` + **Lookup com auto-registro e lease** | configuração fixa, serviço de nomes separado | `M/broker/Lookup.java`, `M/broker/ObjectReference.java` |
-| Descoberta | **lado do servidor** (gateway resolve = Location Forwarder), round robin | lado do cliente | `Lookup.resolve` |
+| Descoberta | **lado do servidor** (broker central resolve = Location Forwarder), round robin | lado do cliente | `Lookup.resolve` |
 | Detecção de falha | **Leasing** com HEARTBEAT e ACK | heartbeat sem resposta (trabalho 1) | `Broker.connect`, `Lookup.sweep` |
 | Extensão | **Interceptor** em cadeia + **Invocation Context** propagado | AOP, parâmetros extras no método | `M/interceptor/*`, `Requestor.propagate` |
 | Cliente | **Requestor** + **Client Proxy** (`java.lang.reflect.Proxy`) | montar bytes à mão | `M/client/Requestor.java` |
@@ -565,5 +565,5 @@ Limitações conhecidas:
 
 - A idempotência é local a cada authorizer (repositório em memória).
 - Com mais de um ledger, o round robin dividiria os saldos; por isso só um é implantado.
-- Resultados de poll nunca consultados ficam na memória do gateway.
+- Resultados de poll nunca consultados ficam na memória do broker central.
 - Não há autenticação entre nós: qualquer processo que alcance a porta 9090 pode registrar objetos.

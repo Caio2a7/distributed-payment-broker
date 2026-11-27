@@ -13,8 +13,8 @@ import java.util.logging.Logger;
 
 public class Main {
     public static void main(String[] args) {
-        String gatewayHost = args.length > 0 ? args[0] : System.getenv().getOrDefault("GATEWAY_HOST", "localhost");
-        int gatewayPort = args.length > 1 ? Integer.parseInt(args[1]) : Integer.parseInt(System.getenv().getOrDefault("GATEWAY_PORT", "9090"));
+        String brokerHost = args.length > 0 ? args[0] : System.getenv().getOrDefault("BROKER_HOST", "localhost");
+        int brokerPort = args.length > 1 ? Integer.parseInt(args[1]) : Integer.parseInt(System.getenv().getOrDefault("BROKER_PORT", "9090"));
         String hmacSecret = "chave-secreta-broker-ufrn-2026";
 
         System.setProperty("java.util.logging.SimpleFormatter.format",
@@ -27,7 +27,7 @@ public class Main {
             broker.requestor().proxy(LedgerClient.class), broker.requestor());
         broker.register(PaymentController.class, () -> new PaymentController(paymentService));
         broker.register(FeeController.class, () -> new FeeController(paymentService));
-        broker.connect(gatewayHost, gatewayPort);
+        broker.connect(brokerHost, brokerPort);
 
         Runtime.getRuntime().addShutdownHook(new Thread(broker::close));
     }

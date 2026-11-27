@@ -26,7 +26,7 @@ flowchart LR
     end
 
     subgraph legacy[EC2 legado 10.0.1.10]
-        leg[DPB unidade 2<br/>gateway, authorizer, ledger]
+        leg[DPB unidade 2<br/>broker do middleware, authorizer, ledger]
     end
 
     lambda[AWS Lambda<br/>dpb-validation]
