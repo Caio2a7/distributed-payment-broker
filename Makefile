@@ -8,7 +8,7 @@ DEV_ENV = $(RUN)/dev.env
 -include $(DEV_ENV)
 export VAULT_TOKEN DPB_DB_PASSWORD
 
-.PHONY: build run spring infra stop eureka config api-gateway validation mcp ai orchestrator
+.PHONY: build run spring infra stop eureka config api-gateway validation mcp ai orchestrator diagrama
 
 build:
 	mvn -q clean package
@@ -66,3 +66,6 @@ spring: api-gateway ai orchestrator
 
 stop:
 	@for f in $(RUN)/*.pid; do [ -f $$f ] || continue; p=$$(cat $$f); kill $$p 2>/dev/null; while kill -0 $$p 2>/dev/null; do sleep 0.2; done; rm -f $$f; done
+
+diagrama: docs/arquitetura.svg
+	chromium --headless=new --disable-gpu --hide-scrollbars --window-size=1600,775 --force-device-scale-factor=1.5 --screenshot=$(CURDIR)/arquitetura.png file://$(CURDIR)/docs/arquitetura.svg
