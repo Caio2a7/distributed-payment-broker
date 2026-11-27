@@ -122,7 +122,7 @@ docker compose up -d            # Vault, Postgres/pgvector, Redis, Zipkin, Prome
 VAULT_ADDR=http://127.0.0.1:8200 bash scripts/vault-secrets.sh
 make run spring
 curl -X POST localhost:8000/payments -H 'Content-Type: application/json' -d '{"mid":"100202604812345","operation":"PAYMENT","cardNumber":"5555555555554444","expMonth":12,"expYear":2028,"amount":3300,"installments":1}'
-jmeter -n -t scripts/dpb-u3-load-test.jmx -JTHREADS=6 -JDURATION=120 -l out.jtl
+jmeter -n -t scripts/dpb-u3-load-test.jmx -JTHREADS=6 -JDURATION=120 -JRPM=480 -l out.jtl  # RPM somado; o gateway limita 10 req/s por IP
 ```
 
 AWS: `cloud/deploy.sh` (Terraform mais deploy dos jars; o Config Server lê o GitHub, então commite `dpb-config-repo/` antes).
