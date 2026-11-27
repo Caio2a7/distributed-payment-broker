@@ -1,7 +1,6 @@
 spring:
   application:
     name: dpb-api-gateway
-  # sem optional: sem o Config Server o servico nao sobe
   config:
     import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
   data:
@@ -20,13 +19,11 @@ spring:
               predicates:
                 - Path=/payments/**,/assistant/**
           default-filters:
-            # token bucket no Redis: 1 token por requisicao; acima do limite, 429 Too Many Requests
             - name: RequestRateLimiter
               args:
                 redis-rate-limiter.replenishRate: ${RATE_LIMIT_REPLENISH:10}
                 redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST:20}
                 redis-rate-limiter.requestedTokens: 1
-            # Repete so GET: pagamento (POST) nao e idempotente.
             - name: Retry
               args:
                 retries: 3
@@ -39,7 +36,6 @@ spring:
                   factor: 2
                   basedOnPreviousValue: false
 
-# 8080 ja e do dpb-gateway legado (plug-in HTTP).
 server:
   port: 8000
 
