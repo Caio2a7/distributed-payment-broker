@@ -131,6 +131,7 @@ def u = degraus.findAll { it.erro &lt; 0.1 &amp;&amp; it.p95 &lt;= 1000 }.max { 
 if (u) resumo += String.format(Locale.ROOT, ' | Usable Capacity: %.1f req/s (%d usuarios)', u.x, u.n)
 def texto = (linhas + resumo).join('\n')
 SampleResult.responseMessage = texto
+SampleResult.sampleLabel = resumo
 texto</stringProp>
         </JSR223Sampler>
         <hashTree/>
