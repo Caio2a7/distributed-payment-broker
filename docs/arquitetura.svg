@@ -32,7 +32,7 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <rect x="690" y="102" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
 <image href="icones/spring.svg" x="700" y="115.0" width="30" height="30"/>
 <text x="740" y="127.0" class="t">API Gateway</text>
-<text x="740" y="144.0" class="s">Spring Cloud - rate limit Redis</text>
+<text x="740" y="144.0" class="s">Spring Cloud Gateway</text>
 <rect x="20" y="225" width="930" height="140" rx="14" fill="#F3FBF5" stroke="#2DA44E" stroke-width="2.5"/>
 <image href="icones/ec2.svg" x="30" y="234" width="24" height="24"/>
 <text x="62" y="252" class="c" fill="#2DA44E">EC2 apps</text>
@@ -90,8 +90,10 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <text x="1030" y="457.0" class="s">Prometheus - Grafana</text>
 <text x="1030" y="474" class="s">Zipkin</text>
 <path d="M900,12 L900,100" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<text x="890" y="40" class="ra" text-anchor="end">cliente (HTTP)</text>
+<text x="890" y="32" class="ra" text-anchor="end">cliente (HTTP)</text>
+<text x="890" y="49" class="ra" text-anchor="end">rate limit (Redis)</text>
 <path d="M810,158 L810,265" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
+<text x="820" y="207" class="ra">retry (lb://)</text>
 <path d="M690,288 L470,288 L470,160" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
 <image href="icones/resilience4j.png" x="480" y="196" width="18" height="18"/>
 <text x="503" y="210" class="rv">Retry + CB</text>
