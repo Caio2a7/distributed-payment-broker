@@ -103,7 +103,7 @@ python3 scripts/pay.py -p grpc
 
 ## Unidade 3: microsserviços Spring
 
-Serviços em volta do legado (detalhes e decisões em [TO-DO.md](TO-DO.md), 12 fatores em [docs/doze-fatores.md](docs/doze-fatores.md), quadro e roteiro em [docs/arquitetura.md](docs/arquitetura.md)):
+Serviços em volta do legado (12 fatores em [docs/doze-fatores.md](docs/doze-fatores.md), quadro e roteiro em [docs/arquitetura.md](docs/arquitetura.md)):
 
 | Serviço | Porta | Papel |
 |---|---|---|
