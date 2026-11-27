@@ -1,15 +1,19 @@
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 INFRA=${INFRA:-$(terraform -chdir="$ROOT/cloud" output -raw infra_public_ip)}
 APPS=${APPS:-$(terraform -chdir="$ROOT/cloud" output -raw apps_public_ip)}
+GATEWAY=${GATEWAY:-$(terraform -chdir="$ROOT/cloud" output -raw gateway_public_ip)}
+DADOS=${DADOS:-$(terraform -chdir="$ROOT/cloud" output -raw dados_public_ip)}
 LEGADO=${LEGADO:-$(terraform -chdir="$ROOT/cloud" output -raw broker_public_ip)}
 export AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:-us-east-1}
 SSH_OPTS=(-i "$ROOT/cloud/dpb-key.pem" -o StrictHostKeyChecking=no -o LogLevel=ERROR)
 JMETER_OPTS=(-Jsave_automatically_before_run=false -JjmeterPlugin.customColorsDispatcher=custompalette -JjmeterPlugin.customColorsDispatcher.options=D62728,2CA02C)
 infra() { ssh "${SSH_OPTS[@]}" "ec2-user@$INFRA" "$@"; }
 apps() { ssh "${SSH_OPTS[@]}" "ec2-user@$APPS" "$@"; }
+gw() { ssh "${SSH_OPTS[@]}" "ec2-user@$GATEWAY" "$@"; }
+dados() { ssh "${SSH_OPTS[@]}" "ec2-user@$DADOS" "$@"; }
 legado() { ssh "${SSH_OPTS[@]}" "ec2-user@$LEGADO" "$@"; }
 rate_limit() {
-  infra "sed -i 's/^RATE_LIMIT_REPLENISH=.*/RATE_LIMIT_REPLENISH=$1/; s/^RATE_LIMIT_BURST=.*/RATE_LIMIT_BURST=$2/' dpb.env
+  gw "sed -i 's/^RATE_LIMIT_REPLENISH=.*/RATE_LIMIT_REPLENISH=$1/; s/^RATE_LIMIT_BURST=.*/RATE_LIMIT_BURST=$2/' dpb.env
     sudo systemctl restart dpb-api-gateway
     until [ \"\$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/payments)\" = 405 ]; do sleep 2; done
     echo 'rate limit do gateway: $1 req/s, burst $2'"
