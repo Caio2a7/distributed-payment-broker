@@ -221,17 +221,17 @@ Dificuldade vai de 1 (trivial) a 5 (pesada). "Slides" indica o material que voc�
   - Slides: Serverless / Lambda.
   - Arguição: item 7.
 - [x] **T23. RAG:** escrever os documentos de política, ingeri-los com Titan Embeddings no pgvector e ligar o `QuestionAnswerAdvisor`.
-  - Feito: `resources/rag/*.md` (taxas, estornos, antifraude), ingestão idempotente na subida, `QuestionAnswerAdvisor` no risco e no assistente. Testado. Segue os slides de Conversational Memory: advisor de memória antes do `QuestionAnswerAdvisor`, conversa `"conversation-" + lojista` e `log-prompt`. O `PromptChatMemoryAdvisor` do slide saiu do Spring AI 2.0; usamos o `MessageChatMemoryAdvisor`.
+  - Feito: `resources/rag/*.md` (taxas, estornos, antifraude), ingestão idempotente na subida, `QuestionAnswerAdvisor` no risco e no assistente. Testado. Segue os slides de Conversational Memory: advisor de memória antes do `QuestionAnswerAdvisor`, conversa `"conversation-" + lojista` e `log-prompt`. O `PromptChatMemoryAdvisor` do slide saiu do Spring AI 2.0; usamos o `MessageChatMemoryAdvisor`. Slides de RAG: ingestão com `TikaDocumentReader` e `TokenTextSplitter`, memória `MessageWindowChatMemory` de 10 mensagens. O template padrão do `QuestionAnswerAdvisor` ("responda só pelo contexto") fazia o modelo recusar ou inventar saldo e PTAX; trocamos por `prompts/rag-context.st`.
   - Depende de: T17.
   - Slides: Spring AI (parte de RAG).
   - Arguição: item 13.
 - [x] **T24. `dpb-mcp-server`:** ferramentas de saldo, extrato e cotação de taxa, que consultam o legado.
-  - Feito: `@McpTool` `saldo`, `extrato` e `cotar_taxa`, Streamable HTTP em `/mcp` no modo stateless (sobrevive a reinício). Extrato novo no legado. Valores também em reais formatados (o LLM errava a conversão de centavos). Sem slides de MCP: feito pela documentação do Spring AI.
+  - Feito como nos slides: `@Tool` `saldo`, `extrato` e `cotar_taxa` registradas por `MethodToolCallbackProvider`, servidor `SYNC` só com ferramentas. Desvio: Streamable HTTP em `/mcp` no modo stateless no lugar do SSE, que prende a sessão à instância e cai a cada reinício. Extrato novo no legado. Valores também em reais formatados (o LLM errava a conversão de centavos).
   - Depende de: T08.
   - Slides: MCP.
   - Arguição: item 14.
 - [x] **T25. `dpb-ai` como cliente MCP:** consome o MCP próprio e o MCP de terceiro.
-  - Feito: Streamable HTTP para o `dpb-mcp-server` e stdio para o `mcp-server-fetch`. O `GuardedToolCallback` força o mid do lojista autenticado e bloqueia URLs fora do BCB. O risco só enxerga saldo e extrato. Testado com o Bedrock.
+  - Feito: `SyncMcpToolCallbackProvider` como nos slides; Streamable HTTP para o `dpb-mcp-server` e stdio para o `mcp-server-fetch`. O `GuardedToolCallback` força o mid do lojista autenticado e bloqueia URLs fora do BCB. O risco só enxerga saldo e extrato. Testado com o Bedrock.
   - Depende de: T24.
   - Slides: MCP.
   - Arguição: item 14.
