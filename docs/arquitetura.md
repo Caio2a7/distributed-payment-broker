@@ -45,10 +45,10 @@ flowchart LR
     ai1 & ai2 --> bedrock
     ai1 & ai2 -->|memória + vetores| pg
     ai1 & ai2 -->|senha do banco| vault
-    orc1 & orc2 & ai1 & ai2 & gw -.->|registro| eu1
-    orc1 & orc2 & ai1 & ai2 & gw & mcp -.->|configuração| cfg
     cfg -.->|Git| gh[GitHub dpb-config-repo]
 ```
+
+Omitidas do diagrama para não poluir: gateway, orchestrator e dpb-ai registram no Eureka; todos os serviços Spring leem a configuração do Config Server (fail-fast); todos exportam métricas ao Prometheus e spans ao Zipkin.
 
 Os IPs públicos mudam a cada `terraform apply`; veja `terraform output` em `cloud/`. Abaixo, `INFRA` é o IP público da EC2 infra e `APPS` o da EC2 apps.
 
