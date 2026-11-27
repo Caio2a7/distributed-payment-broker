@@ -10,11 +10,19 @@ Os scripts leem os IPs do `terraform output` (em `cloud/`) e entram por SSH com 
 | `04-fail-fast.sh` | 4. Config Server | Orchestrator apontando para um Config Server inexistente não sobe. |
 | `05-refresh.sh 4000` | 4. Config Server | Muda `dpb.max-amount`, faz push e chama `/actuator/refresh` nos dois orchestrators. Pagamento acima de R$ 40,00 volta 422. Depois rode `05-refresh.sh 5000000`. |
 | `06-vault.sh` | 8. Vault | Chaves de `secret/dpb-ai`, sem os valores, e o `dpb-ai` conectado ao Postgres com a senha lida do Vault. |
-| `07-jmeter.sh [s]` | 9 a 12 | JMeter com interface, abaixo do Knee: 6 usuários, 8 req/s, 600 s por padrão. |
-| `08-caos-orchestrator.sh liga\|desliga` | 9 a 12 | Chaos Monkey nos dois orchestrators: os 5xx sobem no Grafana. |
-| `09-caos-ai.sh liga\|desliga` | 9 a 12 | Exceção em toda chamada ao `dpb-ai`: o CB `dpbAi` abre e o fallback responde com `source: local`. O `desliga` fecha o CB. |
-| `10-derrubar-instancia.sh` | 9 a 12 | `kill -9` no orchestrator 2: o gateway segue pelo 1 e o systemd religa o 2. |
-| `11-knee.sh` / `11-knee.py` | Capacidade | Carga em degraus e cálculo do Knee. Exige levantar o rate limit do gateway antes da medição. |
+| `07-jmeter.sh` | 9 a 12 | JMeter com interface (`jmeter/carga.jmx`): 8 usuários (acima de 5 e abaixo do Knee de 12), 8 req/s, 15 min. Summary Report com 0% de erro; a árvore "Erros" mostra só as falhas. |
+| `08-falhas.sh` | 9 a 12 | Liga o Chaos Monkey nos orchestrators e no `dpb-ai` e para as instâncias `dpb-orchestrator2` e `dpb-ai2`. Os erros sobem (cerca de 60%) e o CB `dpbAi` alterna entre ABERTO e MEIO ABERTO; o fallback mantém o score por regra local. |
+| `09-recuperar.sh` | 9 a 12 | Desliga o Chaos Monkey e religa as instâncias. Os erros caem a 0 e o `dpbAi` passa por MEIO ABERTO até FECHADO. |
+| `10-knee.sh` / `10-knee.py` | 12. Capacidade | JMeter com interface (`jmeter/knee.jmx`): degraus de 8 a 18 usuários, 60 s cada, uma linha por degrau no Summary Report. Levanta o rate limit do gateway antes e o restaura ao fechar o JMeter; depois calcula Knee e Usable Capacity a partir de `knee.jtl`. |
+
+Os scripts do JMeter repassam argumentos extras ao `jmeter` (ex.: `07-jmeter.sh -JTHREADS=10`; `-n` roda sem interface).
+
+## Vídeo de resiliência (fluxo do enunciado)
+
+1. `02-preparar.sh`; abra o Grafana (`http://32.200.98.212:3000`, dashboard "DPB - Unidade 3", últimos 15 min).
+2. `07-jmeter.sh` e clique em Start. Summary Report com 0% de erro; no Grafana, 6 CBs FECHADOS e 6 instâncias no ar.
+3. `08-falhas.sh`: Error % do Summary Report sobe; no Grafana, taxa de erro 5xx sobe, o `dpbAi` fica vermelho/amarelo no histórico, aparecem fast-fail e fallback, e 2 instâncias somem.
+4. `09-recuperar.sh`: a taxa de erro cai a 0, o `dpbAi` volta a FECHADO e as instâncias voltam.
 
 ## Coleção do Insomnia
 
