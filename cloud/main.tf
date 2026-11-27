@@ -277,9 +277,9 @@ resource "aws_security_group" "internal_sg" {
   }
 }
 
-resource "aws_security_group" "infra_sg" {
-  name        = "dpb-infra-sg"
-  description = "Eureka, Config, API Gateway e conteineres de terceiros"
+resource "aws_security_group" "gateway_sg" {
+  name        = "dpb-api-gateway-sg"
+  description = "API Gateway: unica porta publica da unidade 3"
   vpc_id      = aws_vpc.dpb_vpc.id
 
   ingress {
@@ -288,6 +288,43 @@ resource "aws_security_group" "infra_sg" {
     to_port     = 8000
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    description = "SSH"
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = [var.admin_cidr]
+  }
+
+  ingress {
+    description = "Comunicacao interna VPC"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["10.0.0.0/16"]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name = "dpb-api-gateway-sg"
+  }
+}
+
+resource "aws_security_group" "infra_sg" {
+  name        = "dpb-infra-sg"
+  description = "Eureka, Config, Vault e observabilidade"
+  vpc_id      = aws_vpc.dpb_vpc.id
+
+  lifecycle {
+    create_before_destroy = true
   }
 
   ingress {
@@ -428,8 +465,11 @@ locals {
   EOF
 
   spring_hosts = "echo '${local.infra_ip} server1 server2' >> /etc/hosts"
+  docker_setup = "dnf install -y docker && systemctl enable --now docker && usermod -aG docker ec2-user"
   infra_ip     = "10.0.1.20"
   apps_ip      = "10.0.1.30"
+  gateway_ip   = "10.0.1.40"
+  dados_ip     = "10.0.1.50"
 }
 
 # ============================================================
@@ -462,20 +502,8 @@ resource "aws_eip" "broker_eip" {
   }
 }
 
-moved {
-  from = aws_security_group.gateway_sg
-  to   = aws_security_group.broker_sg
-}
 
-moved {
-  from = aws_instance.gateway
-  to   = aws_instance.broker
-}
 
-moved {
-  from = aws_eip.gateway_eip
-  to   = aws_eip.broker_eip
-}
 
 resource "aws_instance" "ledger" {
   ami                    = data.aws_ami.al2023.id
@@ -537,6 +565,46 @@ resource "aws_instance" "infra" {
   tags = {
     Name = "dpb-infra"
     Role = "infra"
+  }
+}
+
+resource "aws_instance" "gateway" {
+  ami                    = data.aws_ami.al2023.id
+  instance_type          = "t3.small"
+  subnet_id              = aws_subnet.dpb_subnet.id
+  private_ip             = local.gateway_ip
+  vpc_security_group_ids = [aws_security_group.gateway_sg.id]
+  key_name               = aws_key_pair.dpb_key_pair.key_name
+  metadata_options {
+    http_tokens = "required"
+  }
+  user_data = join("\n", [local.user_data_script, local.spring_hosts, local.docker_setup])
+
+  tags = {
+    Name = "dpb-api-gateway"
+    Role = "gateway"
+  }
+}
+
+resource "aws_instance" "dados" {
+  ami                    = data.aws_ami.al2023.id
+  instance_type          = "t3.small"
+  subnet_id              = aws_subnet.dpb_subnet.id
+  private_ip             = local.dados_ip
+  vpc_security_group_ids = [aws_security_group.internal_sg.id]
+  key_name               = aws_key_pair.dpb_key_pair.key_name
+  metadata_options {
+    http_tokens = "required"
+  }
+  user_data = join("\n", [local.user_data_script, local.docker_setup])
+
+  root_block_device {
+    volume_size = 20
+  }
+
+  tags = {
+    Name = "dpb-dados"
+    Role = "dados"
   }
 }
 
@@ -658,6 +726,15 @@ output "infra_public_ip" {
   value = aws_instance.infra.public_ip
 }
 
+output "gateway_public_ip" {
+  description = "API Gateway (Spring Cloud Gateway)"
+  value       = aws_instance.gateway.public_ip
+}
+
+output "dados_public_ip" {
+  value = aws_instance.dados.public_ip
+}
+
 output "apps_public_ip" {
   value = aws_instance.apps.public_ip
 }
@@ -671,10 +748,12 @@ output "ssh_commands" {
   description = "Comandos diretos para acesso SSH a cada instancia"
   value = merge(
     {
-      broker = "ssh -i dpb-key.pem ec2-user@${aws_eip.broker_eip.public_ip}"
-      ledger = "ssh -i dpb-key.pem ec2-user@${aws_instance.ledger.public_ip}"
-      infra  = "ssh -i dpb-key.pem ec2-user@${aws_instance.infra.public_ip}"
-      apps   = "ssh -i dpb-key.pem ec2-user@${aws_instance.apps.public_ip}"
+      broker      = "ssh -i dpb-key.pem ec2-user@${aws_eip.broker_eip.public_ip}"
+      ledger      = "ssh -i dpb-key.pem ec2-user@${aws_instance.ledger.public_ip}"
+      infra       = "ssh -i dpb-key.pem ec2-user@${aws_instance.infra.public_ip}"
+      apps        = "ssh -i dpb-key.pem ec2-user@${aws_instance.apps.public_ip}"
+      api_gateway = "ssh -i dpb-key.pem ec2-user@${aws_instance.gateway.public_ip}"
+      dados       = "ssh -i dpb-key.pem ec2-user@${aws_instance.dados.public_ip}"
     },
     { for idx, ip in aws_instance.authorizer[*].public_ip : "authorizer_${idx + 1}" => "ssh -i dpb-key.pem ec2-user@${ip}" }
   )

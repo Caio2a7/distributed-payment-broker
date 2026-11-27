@@ -21,6 +21,8 @@ LEDGER_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw ledger_public_ip)
 AUTH_IPS=($(terraform -chdir="$CLOUD_DIR" output -json authorizer_public_ips | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+'))
 INFRA_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw infra_public_ip)
 APPS_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw apps_public_ip)
+GATEWAY_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw gateway_public_ip)
+DADOS_PUB=$(terraform -chdir="$CLOUD_DIR" output -raw dados_public_ip)
 VALIDATION_URL=$(terraform -chdir="$CLOUD_DIR" output -raw validation_url)
 INFRA_PRIV=10.0.1.20
 
@@ -36,6 +38,8 @@ wait_ssh "$LEDGER_PUB"
 for ip in "${AUTH_IPS[@]}"; do wait_ssh "$ip"; done
 wait_ssh "$INFRA_PUB"
 wait_ssh "$APPS_PUB"
+wait_ssh "$GATEWAY_PUB"
+wait_ssh "$DADOS_PUB"
 
 deploy_jar() {
     local ip=$1 jar=$2 cmd=$3 unit=$4 xmx=${5:-384m}
@@ -84,10 +88,20 @@ put_env() {
         | "${SSH[@]}" ec2-user@"$1" "umask 077; cat > /home/ec2-user/dpb.env"
 }
 
+echo "[dados] PostgreSQL + pgvector"
+put_env "$DADOS_PUB" "DPB_DB_PASSWORD=$DPB_DB_PASSWORD
+"
+"${SSH[@]}" ec2-user@"$DADOS_PUB" '
+    cloud-init status --wait >/dev/null
+    set -a; . /home/ec2-user/dpb.env; set +a
+    docker rm -f dpb-postgres >/dev/null 2>&1 || true
+    docker run -d --name dpb-postgres --restart unless-stopped -p 5432:5432 \
+        -e POSTGRES_DB=dpb -e POSTGRES_USER=dpb -e POSTGRES_PASSWORD="$DPB_DB_PASSWORD" \
+        pgvector/pgvector:0.8.7-pg18-trixie >/dev/null
+'
+
 echo "[infra] conteineres e segredos"
 put_env "$INFRA_PUB" "DPB_DB_PASSWORD=$DPB_DB_PASSWORD
-RATE_LIMIT_REPLENISH=${RATE_LIMIT_REPLENISH:-10}
-RATE_LIMIT_BURST=${RATE_LIMIT_BURST:-20}
 "
 scp -i "$KEY" -o StrictHostKeyChecking=no -o LogLevel=ERROR -q -r "$ROOT_DIR/scripts/vault-secrets.sh" "$ROOT_DIR/observability" ec2-user@"$INFRA_PUB":/home/ec2-user/
 "${SSH[@]}" ec2-user@"$INFRA_PUB" '
@@ -97,10 +111,6 @@ scp -i "$KEY" -o StrictHostKeyChecking=no -o LogLevel=ERROR -q -r "$ROOT_DIR/scr
     docker rm -f dpb-vault dpb-postgres dpb-redis dpb-zipkin dpb-prometheus dpb-grafana >/dev/null 2>&1 || true
     docker run -d --name dpb-vault --restart unless-stopped --cap-add=IPC_LOCK -p 8200:8200 \
         -e VAULT_DEV_ROOT_TOKEN_ID="$VAULT_TOKEN" hashicorp/vault:2.2 >/dev/null
-    docker run -d --name dpb-postgres --restart unless-stopped -p 5432:5432 \
-        -e POSTGRES_DB=dpb -e POSTGRES_USER=dpb -e POSTGRES_PASSWORD="$DPB_DB_PASSWORD" \
-        pgvector/pgvector:0.8.7-pg18-trixie >/dev/null
-    docker run -d --name dpb-redis --restart unless-stopped -p 6379:6379 redis:8.2-alpine >/dev/null
     docker run -d --name dpb-zipkin --restart unless-stopped -p 9411:9411 \
         -e MEM_MAX_SPANS=50000 -e JAVA_OPTS="-Xms512m -Xmx512m -XX:+ExitOnOutOfMemoryError" openzipkin/zipkin:3.5 >/dev/null
     docker run -d --name dpb-prometheus --restart unless-stopped --network host \
@@ -114,12 +124,23 @@ scp -i "$KEY" -o StrictHostKeyChecking=no -o LogLevel=ERROR -q -r "$ROOT_DIR/scr
     VAULT_ADDR=http://127.0.0.1:8200 bash /home/ec2-user/vault-secrets.sh
 '
 
-echo "[infra] Eureka x2, Config Server e API Gateway"
+echo "[infra] Eureka x2 e Config Server"
 deploy_jar "$INFRA_PUB" "$ROOT_DIR/dpb-eureka-server/target/dpb-eureka-server-1.0.0.jar" "--spring.profiles.active=server1" "dpb-eureka1"
 deploy_jar "$INFRA_PUB" "$ROOT_DIR/dpb-eureka-server/target/dpb-eureka-server-1.0.0.jar" "--spring.profiles.active=server2" "dpb-eureka2"
 deploy_jar "$INFRA_PUB" "$ROOT_DIR/dpb-config-server/target/dpb-config-server-1.0.0.jar" "" "dpb-config-server"
 "${SSH[@]}" ec2-user@"$INFRA_PUB" "until curl -sf localhost:8888/actuator/health >/dev/null; do sleep 2; done"
-deploy_jar "$INFRA_PUB" "$ROOT_DIR/dpb-api-gateway/target/dpb-api-gateway-1.0.0.jar" "" "dpb-api-gateway"
+
+echo "[gateway] Redis e API Gateway"
+put_env "$GATEWAY_PUB" "ZIPKIN_URL=http://$INFRA_PRIV:9411/api/v2/spans
+RATE_LIMIT_REPLENISH=${RATE_LIMIT_REPLENISH:-10}
+RATE_LIMIT_BURST=${RATE_LIMIT_BURST:-20}
+"
+"${SSH[@]}" ec2-user@"$GATEWAY_PUB" '
+    cloud-init status --wait >/dev/null
+    docker rm -f dpb-redis >/dev/null 2>&1 || true
+    docker run -d --name dpb-redis --restart unless-stopped -p 127.0.0.1:6379:6379 redis:8.2-alpine >/dev/null
+'
+deploy_jar "$GATEWAY_PUB" "$ROOT_DIR/dpb-api-gateway/target/dpb-api-gateway-1.0.0.jar" "" "dpb-api-gateway"
 
 echo "[apps] MCP server, orchestrator x2 e dpb-ai x2 (perfil aws do Config Server)"
 put_env "$APPS_PUB" "DPB_VALIDATIONURL=$VALIDATION_URL
@@ -133,5 +154,5 @@ deploy_jar "$APPS_PUB" "$ROOT_DIR/dpb-orchestrator/target/dpb-orchestrator-1.0.0
 deploy_jar "$APPS_PUB" "$ROOT_DIR/dpb-ai/target/dpb-ai-1.0.0.jar" "--spring.profiles.active=aws,chaos-monkey --server.port=8300" "dpb-ai1" 512m
 deploy_jar "$APPS_PUB" "$ROOT_DIR/dpb-ai/target/dpb-ai-1.0.0.jar" "--spring.profiles.active=aws,chaos-monkey --server.port=8301" "dpb-ai2" 512m
 
-echo "Broker legado: $BROKER_PUB | API Gateway: http://$INFRA_PUB:8000 | Eureka: http://$INFRA_PUB:8761"
+echo "Broker legado: $BROKER_PUB | API Gateway: http://$GATEWAY_PUB:8000 | Eureka: http://$INFRA_PUB:8761"
 echo "Grafana: http://$INFRA_PUB:3000 | Zipkin: http://$INFRA_PUB:9411 | Validacao (Lambda): $VALIDATION_URL"

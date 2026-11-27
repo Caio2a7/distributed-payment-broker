@@ -4,7 +4,7 @@ scrape_configs:
   - job_name: dpb
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["10.0.1.20:8000"]
+      - targets: ["10.0.1.40:8000"]
         labels: {application: dpb-api-gateway}
       - targets: ["10.0.1.30:8100", "10.0.1.30:8101"]
         labels: {application: dpb-orchestrator}
