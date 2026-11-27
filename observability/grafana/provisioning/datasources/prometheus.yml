@@ -5,6 +5,8 @@ datasources:
     type: prometheus
     url: http://localhost:9091
     isDefault: true
+    jsonData:
+      timeInterval: 1s
   - name: Zipkin
     uid: zipkin
     type: zipkin

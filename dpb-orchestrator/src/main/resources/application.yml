@@ -24,7 +24,7 @@ resilience4j:
         slowCallDurationThreshold: 3s
         slowCallRateThreshold: 80
         waitDurationInOpenState: 10s
-        permittedNumberOfCallsInHalfOpenState: 3
+        permittedNumberOfCallsInHalfOpenState: 10
     instances:
       dpbAi:
         baseConfig: default
