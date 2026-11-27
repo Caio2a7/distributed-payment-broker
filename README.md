@@ -111,7 +111,7 @@ Serviços em volta do legado (12 fatores em [docs/doze-fatores.md](docs/doze-fat
 | `dpb-config-server` | 8888 | Configuração de `dpb-config-repo/` |
 | `dpb-api-gateway` | 8000 | Entrada (`/payments`, `/assistant/chat`), rate limit no Redis |
 | `dpb-orchestrator` | 8100, 8101 | Orquestração com Resilience4j e Chaos Monkey |
-| `dpb-ai` | 8300 | Spring AI (Bedrock), GraphQL, RAG e cliente MCP |
+| `dpb-ai` | 8300, 8301 | Spring AI (Bedrock), GraphQL, RAG e cliente MCP |
 | `dpb-mcp-server` | 8500 | Ferramentas MCP `saldo`, `extrato` e `cotar_taxa` |
 | `dpb-validation-function` | 8400 (local) | Validação do cartão; na AWS roda no Lambda |
 
