@@ -73,7 +73,7 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <text x="1007" y="87" class="c" fill="#57606A">Plataforma</text>
 <text x="980" y="110" class="s">EC2 infra · usada por todos</text>
 <rect x="980" y="130" width="185" height="56" rx="10" fill="#FFFFFF" stroke="#E50914" stroke-width="2.5"/>
-<image href="icones/eureka.png" x="990" y="143.0" width="30" height="30"/>
+<image href="icones/netflix-oss.png" x="990" y="143.0" width="30" height="30"/>
 <text x="1030" y="155.0" class="t">Eureka</text>
 <text x="1030" y="172.0" class="s">discovery</text>
 <rect x="980" y="225" width="185" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
