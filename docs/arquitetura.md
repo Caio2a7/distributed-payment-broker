@@ -52,11 +52,30 @@ Omitidas do diagrama para não poluir: gateway, orchestrator e dpb-ai registram 
 
 Os IPs públicos mudam a cada `terraform apply`; veja `terraform output` em `cloud/`. Abaixo, `INFRA` é o IP público da EC2 infra e `APPS` o da EC2 apps.
 
+## Fluxo do pagamento (é o caminho que o JMeter exercita)
+
+1. O JMeter envia `POST /payments` ao `dpb-api-gateway`.
+2. O Gateway encaminha para `lb://dpb-orchestrator`, com balanceamento pelo Eureka.
+3. O Gateway aplica o rate limiter do servidor (Redis, 429 se estourar).
+4. O orchestrator chama o Lambda de validação via HTTP Interface, com Retry (backoff exponencial) e CircuitBreaker. Sem fallback: com o Lambda fora, responde 503 (validar localmente esconderia a falha).
+5. O orchestrator chama o `dpb-ai` via GraphQL (`riskAssessment`), protegido por Retry, CircuitBreaker, RateLimiter (cliente) e Bulkhead. Fallback: score calculado por regra local.
+6. O orchestrator chama o legado (`/payments/authorize`) via HTTP Interface, com CircuitBreaker e Bulkhead. Não pode ter retry, porque repetir duplicaria o crédito. Com o circuito aberto, responde 503.
+7. A resposta volta ao JMeter.
+
+## Fluxo do assistente (para a demo dos itens 13 e 14)
+
+1. Chega um `POST /assistant/chat`, com o cabeçalho do lojista, pelo Gateway até o orchestrator.
+2. O orchestrator chama o `dpb-ai` via GraphQL (`chat`).
+3. O `ChatClient` do `dpb-ai` combina três coisas:
+   - Chat Memory em JDBC, com o id da conversa igual ao id do lojista;
+   - RAG no pgvector, sobre as políticas de taxa, estorno e recusa;
+   - ferramentas MCP: as do `dpb-mcp-server` (saldo, extrato, cotação de taxa) e as do MCP de terceiro.
+
 ## Roteiro dos 50 minutos
 
 | Tempo | Item | O que mostrar |
 |---|---|---|
-| 0-3 | Abertura | Este quadro e os fluxos de pagamento e do assistente (`TO-DO.md`, "Arquitetura proposta"). |
+| 0-3 | Abertura | Este quadro e os fluxos de pagamento e do assistente (abaixo). |
 | 3-6 | 1. 12 fatores | `docs/doze-fatores.md`. |
 | 6-9 | 2. Eureka em cluster | `http://INFRA:8761` e `:8762`: os dois peers e as 2 instâncias de orchestrator e de dpb-ai. |
 | 9-12 | 3. API Gateway | `dpb-api-gateway/src/main/resources/application.yml`: rotas `lb://` e `RequestRateLimiter`; 40 requisições paralelas dão 429. |
@@ -67,7 +86,7 @@ Os IPs públicos mudam a cada `terraform apply`; veja `terraform output` em `clo
 | 24-26 | 8. Vault | `vault kv get secret/dpb-ai` no container `dpb-vault`; o `dpb-ai` lê a senha do Postgres por Spring Cloud Vault. |
 | 26-40 | 9 a 12. Resiliência | Roteiro de caos abaixo, com o Grafana (`http://INFRA:3000`, dashboard "DPB - Unidade 3") aberto. |
 | 40-47 | 13 e 14. Spring AI | Assistente: saldo, extrato e taxa (MCP próprio), PTAX (MCP de terceiro `fetch`), política de estorno (RAG), nome lembrado (memória). Pagamento acima de R$ 1.000 com `source: llm`. |
-| 47-50 | Capacidade | Knee em 12 usuários (cerca de 92 req/s), Usable Capacity cerca de 93 req/s; gargalo é a concorrência do Lambda (10). Tabela no `TO-DO.md`, T26; scripts `scripts/knee.sh` e `scripts/knee.py`. |
+| 47-50 | Capacidade | Knee em 12 usuários (cerca de 92 req/s), Usable Capacity cerca de 93 req/s; gargalo é a concorrência do Lambda (10). Tabela abaixo; scripts `scripts/knee.sh` e `scripts/knee.py`. |
 
 ### Roteiro de caos (itens 9 a 12)
 
@@ -78,3 +97,18 @@ Os IPs públicos mudam a cada `terraform apply`; veja `terraform output` em `clo
 5. Derrubada de instância: `sudo kill -9 $(systemctl show -p MainPID --value dpb-orchestrator2)`; o Eureka tira a instância, o gateway segue pela outra e o systemd a religa.
 
 Antes de gravar, zere a memória do chat: `docker exec dpb-postgres psql -U dpb -d dpb -c "delete from spring_ai_chat_memory"` na EC2 infra.
+
+## Knee e Usable Capacity (AWS, 04/12)
+
+Degraus de 60 s com `scripts/knee.sh` e análise com `scripts/knee.py`; o rate limit do gateway foi levantado só durante a medição.
+
+| Usuários | Vazão (req/s) | Média (ms) | p95 (ms) | Erros |
+|---|---|---|---|---|
+| 8 | 58,8 | 135 | 239 | 0% |
+| 10 | 74,8 | 133 | 188 | 0,88% (fingerprint repetido pelo próprio teste) |
+| 12 | 92,2 | 129 | 235 | 0% |
+| 14 | 93,3 | 148 | 325 | 0,04% |
+| 16 | 139,0 | 114 | 142 | 45,9% (503) |
+| 18 | 25,5 | 346 | 730 | 28,6% (503) |
+
+Knee: 12 usuários, cerca de 92 req/s (em 14 a vazão para de crescer e a latência sobe). Usable Capacity: cerca de 93 req/s. Gargalo: a conta limita o Lambda a 10 execuções simultâneas; acima disso ele devolve 429, o CB `validation` abre e o orchestrator responde 503.
