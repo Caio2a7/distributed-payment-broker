@@ -93,8 +93,8 @@ Os IPs públicos mudam a cada `terraform apply`; veja `terraform output` em `clo
 Scripts em `scripts/demo/` (detalhes no [README](../scripts/demo/README.md)), com o Grafana aberto.
 
 1. `07-jmeter.sh`: 8 usuários, abaixo do Knee; Summary Report com 0% de erro e todos os circuit breakers FECHADOS.
-2. `08-falhas.sh`: Chaos Monkey nos orchestrators e no `dpb-ai`, e `dpb-orchestrator2` e `dpb-ai2` parados. Os erros sobem para cerca de 60% e o `dpbAi` alterna entre ABERTO e MEIO ABERTO, com fallback por regra local.
-3. `09-recuperar.sh`: caos desligado e instâncias religadas; os erros caem a 0 e o `dpbAi` passa por MEIO ABERTO até FECHADO.
+2. `08-chaos-monkey.sh`: Chaos Monkey de exceções no `dpb-ai` e legado parado até `dpbAi` (com fallback por regra local) e `legacy` abrirem; depois o Lambda sem concorrência abre `validation`. Os 6 CBs ficam ABERTOS.
+3. `09-parar-chaos-monkey.sh`: Lambda liberado, legado religado e caos desligado; os erros caem a 0 e os 6 CBs passam por MEIO ABERTO até FECHADO.
 
 Antes de gravar, rode `02-preparar.sh` (zera a memória do chat e desliga o caos).
 
