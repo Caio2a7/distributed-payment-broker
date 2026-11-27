@@ -89,7 +89,7 @@ jmeter -n -t scripts/unidade2/dpb-metrics-test.jmx -Jthreads=20 -Jrampup=5 -Jloo
 - Chamadas HTTP diretas (exemplos completos em `middleware.md`):
 ```bash
 curl -X POST localhost:8080/payments/authorize -d '{"mid":"100202604812345","operation":"PAYMENT","cardNumber":"4111111111111111","expMonth":12,"expYear":2028,"amount":10000,"installments":1}'
-curl "localhost:8080/ledger/balance?mid=100202604812345"
+curl -H "X-Merchant-Id: 100202604812345" localhost:8080/ledger/balance
 curl localhost:8080/_lookup
 ```
 
