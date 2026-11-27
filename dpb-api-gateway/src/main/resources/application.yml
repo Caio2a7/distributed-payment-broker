@@ -19,13 +19,13 @@ spring:
               predicates:
                 - Path=/payments/**,/assistant/**
               filters:
-                # so falha de conexao: a requisicao nao chegou ao orchestrator; o lb:// escolhe outra instancia
+                # so conexao recusada: o pedido nao chegou ao orchestrator, entao repetir nao duplica pagamento; o lb:// escolhe outra instancia
                 - name: Retry
                   args:
                     retries: 2
                     methods: GET,POST
                     series:
-                    exceptions: java.io.IOException
+                    exceptions: java.net.ConnectException
                     backoff:
                       firstBackoff: 50ms
                       maxBackoff: 500ms
