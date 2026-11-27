@@ -92,10 +92,15 @@
             <artifactId>chaos-monkey-spring-boot</artifactId>
             <version>4.0.0</version>
         </dependency>
-        <!-- o Chaos Monkey 4.0.0 carrega RestTemplateCustomizer, que no Boot 4 vive neste modulo -->
+        <!-- o Chaos Monkey 4.0.0 carrega RestTemplateCustomizer e, com WebClient no classpath (cliente MCP),
+             WebClientCustomizer; no Boot 4 cada um vive num destes modulos -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-restclient</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-webclient</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
