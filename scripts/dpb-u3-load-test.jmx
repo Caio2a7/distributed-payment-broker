@@ -2,8 +2,8 @@
 <!--
   Unidade 3: pagamentos em HTTP pelo dpb-api-gateway (POST /payments).
   jmeter -n -t scripts/dpb-u3-load-test.jmx -JHOST=<ip da infra> -JTHREADS=6 -JDURATION=120 -l out.jtl -e -o relatorio
-  O gateway limita 10 req/s por IP (burst 20): para medir Knee suba RATE_LIMIT_REPLENISH/RATE_LIMIT_BURST
-  no deploy, senao os 429 viram erro.
+  O gateway limita 10 req/s por IP (burst 20); o timer segura a carga em RPM (padrao 480 = 8 req/s).
+  Para medir Knee: suba RATE_LIMIT_REPLENISH/RATE_LIMIT_BURST no deploy e passe -JRPM alto, senao os 429 viram erro.
 -->
 <jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
   <hashTree>
@@ -41,6 +41,12 @@ vars.put('installments', String.valueOf(1 + n.intdiv(98000) % 12))
 vars.put('mid', mids[(int) n.intdiv(1176000)])
 vars.put('card', cards[(int) (n % 5)])</stringProp>
         </JSR223PreProcessor>
+        <hashTree/>
+        <ConstantThroughputTimer guiclass="TestBeanGUI" testclass="ConstantThroughputTimer" testname="Abaixo do rate limit">
+          <!-- RPM somado entre as threads; o padrao (8 req/s) fica abaixo dos 10 req/s por IP do gateway -->
+          <intProp name="calcMode">1</intProp>
+          <stringProp name="throughput">${__P(RPM,480)}</stringProp>
+        </ConstantThroughputTimer>
         <hashTree/>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /payments">
           <stringProp name="HTTPSampler.domain">${__P(HOST,localhost)}</stringProp>
