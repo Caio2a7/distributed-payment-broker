@@ -34,7 +34,7 @@ make
 Equivale a `make build` ou `mvn clean package` (roda também os testes do middleware).
 
 Módulos:
-- `dpb-middleware`: o middleware (Broker, Invoker, Requestor, Lookup, plug-ins HTTP/TCP/UDP, ciclo de vida, interceptors). Detalhes, API HTTP e protocolo em [middleware.md](middleware.md). É embutido nos três JARs pelo `maven-shade-plugin`.
+- `dpb-middleware`: o middleware (Broker, Invoker, Requestor, Lookup, plug-ins HTTP/TCP/UDP, ciclo de vida, interceptors). Guia dos padrões e exemplos HTTP em [middleware.md](middleware.md). É embutido nos três JARs pelo `maven-shade-plugin`.
 - `dpb-broker`: Broker central sem objetos próprios; plug-ins + Lookup (e o plug-in gRPC). Não é API Gateway: o único API Gateway é o `dpb-api-gateway` (unidade 3).
 - `dpb-authorizer`: objetos `payments` (pool) e `fees` (por requisição).
 - `dpb-ledger`: objetos `ledger` (estático, Singular Update Queue) e `statement` (por cliente, com passivação).
