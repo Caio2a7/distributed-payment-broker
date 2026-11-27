@@ -6,7 +6,7 @@ Os scripts leem os IPs do `terraform output` (em `cloud/`) e entram por SSH com 
 |---|---|---|
 | `01-tunel.sh` | — | Túnel SSH para a EC2 apps (`localhost` 8100, 8101, 8300, 8301, 8500). Deixe aberto. |
 | `02-preparar.sh` | — | Zera a memória do chat, desliga o Chaos Monkey, mostra a saúde dos serviços e o estado dos circuit breakers. Rode antes de gravar. |
-| `03-rate-limit.sh` | 3. API Gateway | 60 pagamentos, 10 por vez: passa a rajada (20) e o resto volta 429. |
+| `03-rate-limit.sh` | 3. API Gateway | 60 pagamentos ao mesmo tempo: passa a rajada (20) e o resto volta 429. |
 | `04-fail-fast.sh` | 4. Config Server | Orchestrator apontando para um Config Server inexistente não sobe. |
 | `05-refresh.sh 4000` | 4. Config Server | Muda `dpb.max-amount`, faz push e chama `/actuator/refresh` nos dois orchestrators. Pagamento acima de R$ 40,00 volta 422. Depois rode `05-refresh.sh 5000000`. |
 | `06-vault.sh` | 8. Vault | Chaves de `secret/dpb-ai`, sem os valores, e o `dpb-ai` conectado ao Postgres com a senha lida do Vault. |
