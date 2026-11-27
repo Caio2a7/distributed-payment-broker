@@ -53,6 +53,7 @@ validation: $(SPRING_JARS)
 mcp: config
 	@$(call start,dpb-mcp-server/target/dpb-mcp-server-1.0.0.jar,mcp)
 	@$(call healthy,8500)
+	@until curl -sf localhost:8761/eureka/apps/DPB-MCP-SERVER >/dev/null || curl -sf localhost:8762/eureka/apps/DPB-MCP-SERVER >/dev/null; do sleep 1; done
 
 ai: mcp
 	@$(call start,dpb-ai/target/dpb-ai-1.0.0.jar,ai)
