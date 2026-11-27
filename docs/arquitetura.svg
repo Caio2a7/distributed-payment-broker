@@ -68,34 +68,35 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <rect x="475" y="455" width="115" height="56" rx="10" fill="#FFFFFF" stroke="#8250DF" stroke-width="2.5"/>
 <image href="icones/java.svg" x="485" y="468.0" width="30" height="30"/>
 <text x="525" y="488.0" class="t">Ledger</text>
-<rect x="965" y="60" width="215" height="475" rx="14" fill="#F6F8FA" stroke="#57606A" stroke-width="2.5" stroke-dasharray="8 6"/>
-<image href="icones/ec2.svg" x="975" y="69" width="24" height="24"/>
-<text x="1007" y="87" class="c" fill="#57606A">Plataforma</text>
-<text x="980" y="110" class="s">EC2 infra - usada por todos</text>
-<rect x="980" y="130" width="185" height="56" rx="10" fill="#FFFFFF" stroke="#E50914" stroke-width="2.5"/>
-<image href="icones/netflix-oss.png" x="990" y="143.0" width="30" height="30"/>
-<text x="1030" y="155.0" class="t">Eureka</text>
-<text x="1030" y="172.0" class="s">discovery</text>
-<rect x="980" y="225" width="185" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
-<image href="icones/spring.svg" x="990" y="238.0" width="30" height="30"/>
-<text x="1030" y="250.0" class="t">Config</text>
-<text x="1030" y="267.0" class="s">Server</text>
-<rect x="980" y="320" width="185" height="56" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2.5"/>
-<image href="icones/vault.svg" x="990" y="333.0" width="30" height="30"/>
-<text x="1030" y="345.0" class="t">Vault</text>
-<text x="1030" y="362.0" class="s">segredos</text>
-<rect x="980" y="405" width="185" height="76" rx="10" fill="#FFFFFF" stroke="#F46800" stroke-width="2.5"/>
-<image href="icones/grafana.svg" x="990" y="428.0" width="30" height="30"/>
-<text x="1030" y="440.0" class="t">Observabilidade</text>
-<text x="1030" y="457.0" class="s">Prometheus - Grafana</text>
-<text x="1030" y="474" class="s">Zipkin</text>
+<rect x="965" y="100" width="215" height="435" rx="14" fill="#F6F8FA" stroke="#57606A" stroke-width="2.5" stroke-dasharray="8 6"/>
+<image href="icones/ec2.svg" x="975" y="109" width="24" height="24"/>
+<text x="1007" y="127" class="c" fill="#57606A">Plataforma</text>
+<text x="980" y="150" class="s">EC2 infra - usada por todos</text>
+<rect x="980" y="170" width="185" height="56" rx="10" fill="#FFFFFF" stroke="#E50914" stroke-width="2.5"/>
+<image href="icones/netflix-oss.png" x="990" y="183.0" width="30" height="30"/>
+<text x="1030" y="195.0" class="t">Eureka</text>
+<text x="1030" y="212.0" class="s">discovery</text>
+<rect x="980" y="265" width="185" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
+<image href="icones/spring.svg" x="990" y="278.0" width="30" height="30"/>
+<text x="1030" y="290.0" class="t">Config</text>
+<text x="1030" y="307.0" class="s">Server</text>
+<rect x="980" y="360" width="185" height="56" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2.5"/>
+<image href="icones/vault.svg" x="990" y="373.0" width="30" height="30"/>
+<text x="1030" y="385.0" class="t">Vault</text>
+<text x="1030" y="402.0" class="s">segredos</text>
+<rect x="980" y="445" width="185" height="76" rx="10" fill="#FFFFFF" stroke="#F46800" stroke-width="2.5"/>
+<image href="icones/grafana.svg" x="990" y="468.0" width="30" height="30"/>
+<text x="1030" y="480.0" class="t">Observabilidade</text>
+<text x="1030" y="497.0" class="s">Prometheus - Grafana</text>
+<text x="1030" y="514" class="s">Zipkin</text>
 <path d="M900,12 L900,100" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
 <text x="890" y="32" class="ra" text-anchor="end">cliente (HTTP)</text>
 <text x="890" y="49" class="ra" text-anchor="end">rate limit</text>
-<rect x="940" y="8" width="150" height="44" rx="10" fill="#FFFFFF" stroke="#DC382D" stroke-width="2.5"/>
-<text x="954" y="27" class="t">Redis</text>
-<text x="954" y="44" class="s">baldes do rate limit</text>
-<path d="M902,30 L938,30" fill="none" stroke="#1F4E99" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#m-azul)"/>
+<rect x="980" y="12" width="185" height="56" rx="10" fill="#FFFFFF" stroke="#DC382D" stroke-width="2.5"/>
+<image href="icones/redis.svg" x="990" y="25.0" width="30" height="30"/>
+<text x="1030" y="37.0" class="t">Redis</text>
+<text x="1030" y="54.0" class="s">baldes do rate limit</text>
+<path d="M902,40 L978,40" fill="none" stroke="#1F4E99" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#m-azul)"/>
 <path d="M810,158 L810,265" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
 <text x="820" y="207" class="ra">retry (lb://)</text>
 <path d="M690,288 L470,288 L470,160" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
