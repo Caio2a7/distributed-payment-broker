@@ -91,7 +91,11 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <text x="1030" y="474" class="s">Zipkin</text>
 <path d="M900,12 L900,100" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
 <text x="890" y="32" class="ra" text-anchor="end">cliente (HTTP)</text>
-<text x="890" y="49" class="ra" text-anchor="end">rate limit (Redis)</text>
+<text x="890" y="49" class="ra" text-anchor="end">rate limit</text>
+<rect x="940" y="8" width="150" height="44" rx="10" fill="#FFFFFF" stroke="#DC382D" stroke-width="2.5"/>
+<text x="954" y="27" class="t">Redis</text>
+<text x="954" y="44" class="s">baldes do rate limit</text>
+<path d="M902,30 L938,30" fill="none" stroke="#1F4E99" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#m-azul)"/>
 <path d="M810,158 L810,265" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
 <text x="820" y="207" class="ra">retry (lb://)</text>
 <path d="M690,288 L470,288 L470,160" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
