@@ -1,7 +1,7 @@
 package br.ufrn.dpb.mcp;
 
-import org.springframework.ai.mcp.annotation.McpTool;
-import org.springframework.ai.mcp.annotation.McpToolParam;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import java.text.NumberFormat;
@@ -10,7 +10,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Ferramentas MCP sobre o legado. Os argumentos vem de um LLM, entao sao validados aqui
+ * Ferramentas MCP sobre o legado, declaradas com @Tool como nos slides (expostas pelo
+ * MethodToolCallbackProvider da McpServerApplication). Os argumentos vem de um LLM, entao sao validados aqui
  * antes de chegar ao legado (o dpb-ai ainda forca o mid do lojista da conversa).
  */
 @Component
@@ -36,16 +37,16 @@ public class DpbTools {
     public record Lancamento(String data, String tipo, long centavos, String reais, String saldoReais) {
     }
 
-    @McpTool(name = "saldo", description = "Saldo atual do lojista, em centavos e ja formatado em reais.")
-    public Saldo saldo(@McpToolParam(description = "mid do lojista, 15 digitos") String mid) {
+    @Tool(name = "saldo", description = "Saldo atual do lojista, em centavos e ja formatado em reais.")
+    public Saldo saldo(@ToolParam(description = "mid do lojista, 15 digitos") String mid) {
         long cents = legacy.balance(checkMid(mid));
         return new Saldo(cents, reais(cents));
     }
 
-    @McpTool(name = "extrato", description = "Ultimos lancamentos do lojista (CREDIT ou REFUND), do mais recente ao mais antigo. Valores em centavos.")
+    @Tool(name = "extrato", description = "Ultimos lancamentos do lojista (CREDIT ou REFUND), do mais recente ao mais antigo. Valores em centavos.")
     public List<Lancamento> extrato(
-        @McpToolParam(description = "mid do lojista, 15 digitos") String mid,
-        @McpToolParam(description = "quantidade de lancamentos, de 1 a 20") int limite) {
+        @ToolParam(description = "mid do lojista, 15 digitos") String mid,
+        @ToolParam(description = "quantidade de lancamentos, de 1 a 20") int limite) {
         if (limite < 1 || limite > 20) {
             throw new IllegalArgumentException("limite deve estar entre 1 e 20");
         }
@@ -54,11 +55,11 @@ public class DpbTools {
             .toList();
     }
 
-    @McpTool(name = "cotar_taxa", description = "Cota a taxa (MDR) de uma venda: devolve a taxa e o valor liquido, em centavos.")
+    @Tool(name = "cotar_taxa", description = "Cota a taxa (MDR) de uma venda: devolve a taxa e o valor liquido, em centavos.")
     public LegacyClient.FeeQuote cotarTaxa(
-        @McpToolParam(description = "bandeira: VISA, MASTERCARD, ELO, AMEX ou HIPERCARD") String bandeira,
-        @McpToolParam(description = "valor da venda em centavos") long valor,
-        @McpToolParam(description = "numero de parcelas, de 1 a 12") int parcelas) {
+        @ToolParam(description = "bandeira: VISA, MASTERCARD, ELO, AMEX ou HIPERCARD") String bandeira,
+        @ToolParam(description = "valor da venda em centavos") long valor,
+        @ToolParam(description = "numero de parcelas, de 1 a 12") int parcelas) {
         String card = TEST_CARD.get(bandeira == null ? "" : bandeira.toUpperCase());
         if (card == null) {
             throw new IllegalArgumentException("bandeira deve ser uma de " + TEST_CARD.keySet());
