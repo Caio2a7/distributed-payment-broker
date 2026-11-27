@@ -2,6 +2,7 @@ package br.ufrn.dpb.middleware;
 
 import br.ufrn.dpb.middleware.broker.Broker;
 import br.ufrn.dpb.middleware.client.Requestor;
+import br.ufrn.dpb.middleware.config.RemoteConfig;
 import br.ufrn.dpb.middleware.interceptor.InvocationInterceptor;
 import br.ufrn.dpb.middleware.transport.ServerRequestHandler;
 
@@ -15,12 +16,14 @@ import java.util.logging.Logger;
 
 public final class DpbApplication {
     private final String name;
+    private final RemoteConfig config;
     private final Broker broker = new Broker();
     private final List<ServerRequestHandler> plugins = new ArrayList<>();
     private final List<Runnable> shutdownTasks = new ArrayList<>();
 
-    private DpbApplication(String name) {
+    private DpbApplication(String name, RemoteConfig config) {
         this.name = name;
+        this.config = config;
     }
 
     public static DpbApplication create(String name, int ansiColor) {
@@ -28,7 +31,7 @@ public final class DpbApplication {
         System.setProperty("java.util.logging.SimpleFormatter.format",
             "%1$tT.%1$tL [" + color + name + "\u001B[0m] [" + color + "%4$s\u001B[0m] %3$s - %5$s%6$s%n");
         Logger.getLogger("").setLevel(Level.INFO);
-        return new DpbApplication(name);
+        return new DpbApplication(name, RemoteConfig.load("dpb-" + name.toLowerCase()));
     }
 
     public DpbApplication interceptor(InvocationInterceptor interceptor) {
@@ -56,19 +59,21 @@ public final class DpbApplication {
         return this;
     }
 
+    public RemoteConfig config() {
+        return config;
+    }
+
     public Requestor requestor() {
         return broker.requestor();
     }
 
-    // no com objetos remotos se registra no broker central: args [host porta] ou BROKER_HOST/BROKER_PORT
-    public Broker run(String... args) throws IOException {
+    // no com objetos remotos se registra no broker central, endereco vindo do Config Server
+    public Broker run() throws IOException {
         for (ServerRequestHandler plugin : plugins) {
             broker.addPlugin(plugin);
         }
         if (!broker.objectIds().isEmpty()) {
-            String host = args.length > 0 ? args[0] : System.getenv().getOrDefault("BROKER_HOST", "localhost");
-            int port = Integer.parseInt(args.length > 1 ? args[1] : System.getenv().getOrDefault("BROKER_PORT", "9090"));
-            broker.connect(host, port);
+            broker.connect(config.get("dpb.broker-host"), config.getInt("dpb.broker-port"));
         }
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             broker.close();

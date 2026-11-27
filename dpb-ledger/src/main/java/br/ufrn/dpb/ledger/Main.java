@@ -29,6 +29,6 @@ public class Main {
         app.register(LedgerController.class, () -> new LedgerController(ledgerService), updateQueue)
             .register(StatementController.class, StatementController::new)
             .onShutdown(updateQueue::close)
-            .run(args);
+            .run();
     }
 }

@@ -13,11 +13,10 @@ import java.io.IOException;
 public class Main {
     public static void main(String[] args) throws IOException {
         DpbApplication app = DpbApplication.create("AUTHORIZER", 32).interceptor(new LoggingInterceptor());
-        String hmacSecret = "chave-secreta-broker-ufrn-2026";
-        PaymentService paymentService = new PaymentService(new InMemoryTransactionRepository(), hmacSecret,
-            app.requestor().proxy(LedgerClient.class), app.requestor());
+        PaymentService paymentService = new PaymentService(new InMemoryTransactionRepository(),
+            app.config().secret("dpb.hmac-secret"), app.requestor().proxy(LedgerClient.class), app.requestor());
         app.register(PaymentController.class, () -> new PaymentController(paymentService))
             .register(FeeController.class, () -> new FeeController(paymentService))
-            .run(args);
+            .run();
     }
 }
