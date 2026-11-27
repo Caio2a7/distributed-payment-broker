@@ -12,51 +12,50 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 .rv { font-size: 13px; fill: #C62828; font-weight: 700; }
 </style>
 <rect width="1200" height="550" fill="#FFFFFF"/>
-<rect x="20" y="60" width="930" height="120" rx="14" fill="#F2F7FF" stroke="#1F6FEB" stroke-width="2.5"/>
+<rect x="20" y="60" width="280" height="120" rx="14" fill="#F2F7FF" stroke="#1F6FEB" stroke-width="2.5"/>
 <image href="icones/ec2.svg" x="30" y="69" width="24" height="24"/>
-<text x="62" y="87" class="c" fill="#1F6FEB">EC2 infra</text>
-<rect x="40" y="102" width="220" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
+<text x="62" y="87" class="c" fill="#1F6FEB">EC2 api-gateway</text>
+<rect x="40" y="102" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
 <image href="icones/spring.svg" x="50" y="115.0" width="30" height="30"/>
 <text x="90" y="127.0" class="t">API Gateway</text>
-<text x="90" y="144.0" class="s">Spring Cloud · Redis</text>
-<rect x="700" y="102" width="230" height="56" rx="10" fill="#FFFFFF" stroke="#336791" stroke-width="2.5"/>
-<image href="icones/postgresql.svg" x="710" y="115.0" width="30" height="30"/>
-<text x="750" y="127.0" class="t">PostgreSQL</text>
-<text x="750" y="144.0" class="s">pgvector · vector store</text>
+<text x="90" y="144.0" class="s">Spring Cloud · rate limit Redis</text>
+<rect x="490" y="60" width="460" height="120" rx="14" fill="#F8F5FF" stroke="#8250DF" stroke-width="2.5"/>
+<image href="icones/ec2.svg" x="500" y="69" width="24" height="24"/>
+<text x="532" y="87" class="c" fill="#8250DF">EC2 legado</text>
+<rect x="510" y="102" width="130" height="56" rx="10" fill="#FFFFFF" stroke="#8250DF" stroke-width="2.5"/>
+<image href="icones/java.svg" x="520" y="115.0" width="30" height="30"/>
+<text x="560" y="127.0" class="t">Broker</text>
+<text x="560" y="144.0" class="s">middleware</text>
+<rect x="665" y="102" width="140" height="56" rx="10" fill="#FFFFFF" stroke="#8250DF" stroke-width="2.5"/>
+<image href="icones/java.svg" x="675" y="115.0" width="30" height="30"/>
+<text x="715" y="135.0" class="t">Authorizer</text>
+<rect x="830" y="102" width="110" height="56" rx="10" fill="#FFFFFF" stroke="#8250DF" stroke-width="2.5"/>
+<image href="icones/java.svg" x="840" y="115.0" width="30" height="30"/>
+<text x="880" y="135.0" class="t">Ledger</text>
 <rect x="20" y="225" width="930" height="140" rx="14" fill="#F3FBF5" stroke="#2DA44E" stroke-width="2.5"/>
 <image href="icones/ec2.svg" x="30" y="234" width="24" height="24"/>
 <text x="62" y="252" class="c" fill="#2DA44E">EC2 apps</text>
-<rect x="40" y="273" width="160" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
+<rect x="40" y="273" width="220" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
 <image href="icones/spring.svg" x="50" y="286.0" width="30" height="30"/>
 <text x="90" y="306.0" class="t">Orchestrator</text>
-<rect x="250" y="265" width="250" height="72" rx="10" fill="#FFF5F5" stroke="#E5484D" stroke-width="2.5"/>
-<image href="icones/resilience4j.png" x="260" y="286.0" width="30" height="30"/>
-<text x="300" y="298.0" class="t">Resilience4j</text>
-<text x="300" y="315.0" class="s">resiliência das chamadas</text>
 <rect x="700" y="273" width="230" height="56" rx="10" fill="#FFFFFF" stroke="#E10098" stroke-width="2.5"/>
 <image href="icones/graphql.svg" x="710" y="286.0" width="30" height="30"/>
 <text x="750" y="298.0" class="t">dpb-ai</text>
 <text x="750" y="315.0" class="s">Spring AI · Bedrock</text>
-<rect x="230" y="415" width="230" height="120" rx="14" fill="#FFF4E5" stroke="#FF9900" stroke-width="2.5"/>
-<image href="icones/lambda.svg" x="240" y="424" width="24" height="24"/>
-<text x="272" y="442" class="c" fill="#FF9900">Serverless</text>
-<rect x="245" y="455" width="200" height="56" rx="10" fill="#FFFFFF" stroke="#FF9900" stroke-width="2.5"/>
-<image href="icones/lambda.svg" x="255" y="468.0" width="30" height="30"/>
-<text x="295" y="480.0" class="t">AWS Lambda</text>
-<text x="295" y="497.0" class="s">validação</text>
-<rect x="490" y="415" width="460" height="120" rx="14" fill="#F8F5FF" stroke="#8250DF" stroke-width="2.5"/>
-<image href="icones/ec2.svg" x="500" y="424" width="24" height="24"/>
-<text x="532" y="442" class="c" fill="#8250DF">EC2 legado</text>
-<rect x="510" y="455" width="130" height="56" rx="10" fill="#FFFFFF" stroke="#8250DF" stroke-width="2.5"/>
-<image href="icones/java.svg" x="520" y="468.0" width="30" height="30"/>
-<text x="560" y="480.0" class="t">Broker</text>
-<text x="560" y="497.0" class="s">middleware</text>
-<rect x="665" y="455" width="140" height="56" rx="10" fill="#FFFFFF" stroke="#8250DF" stroke-width="2.5"/>
-<image href="icones/java.svg" x="675" y="468.0" width="30" height="30"/>
-<text x="715" y="488.0" class="t">Authorizer</text>
-<rect x="830" y="455" width="110" height="56" rx="10" fill="#FFFFFF" stroke="#8250DF" stroke-width="2.5"/>
-<image href="icones/java.svg" x="840" y="468.0" width="30" height="30"/>
-<text x="880" y="488.0" class="t">Ledger</text>
+<rect x="20" y="415" width="280" height="120" rx="14" fill="#FFF4E5" stroke="#FF9900" stroke-width="2.5"/>
+<image href="icones/lambda.svg" x="30" y="424" width="24" height="24"/>
+<text x="62" y="442" class="c" fill="#FF9900">Serverless</text>
+<rect x="40" y="455" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#FF9900" stroke-width="2.5"/>
+<image href="icones/lambda.svg" x="50" y="468.0" width="30" height="30"/>
+<text x="90" y="480.0" class="t">AWS Lambda</text>
+<text x="90" y="497.0" class="s">validação</text>
+<rect x="670" y="415" width="280" height="120" rx="14" fill="#F2F6FA" stroke="#336791" stroke-width="2.5"/>
+<image href="icones/ec2.svg" x="680" y="424" width="24" height="24"/>
+<text x="712" y="442" class="c" fill="#336791">EC2 dados</text>
+<rect x="690" y="455" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#336791" stroke-width="2.5"/>
+<image href="icones/postgresql.svg" x="700" y="468.0" width="30" height="30"/>
+<text x="740" y="480.0" class="t">PostgreSQL</text>
+<text x="740" y="497.0" class="s">pgvector · vector store</text>
 <rect x="965" y="60" width="215" height="475" rx="14" fill="#F6F8FA" stroke="#57606A" stroke-width="2.5" stroke-dasharray="8 6"/>
 <image href="icones/ec2.svg" x="975" y="69" width="24" height="24"/>
 <text x="1007" y="87" class="c" fill="#57606A">Plataforma</text>
@@ -77,19 +76,23 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <image href="icones/grafana.svg" x="990" y="428.0" width="30" height="30"/>
 <text x="1030" y="440.0" class="t">Observabilidade</text>
 <text x="1030" y="457.0" class="s">Prometheus · Grafana</text>
-<path d="M180,12 L180,100" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<text x="190" y="40" class="ra" text-anchor="start">cliente (HTTP)</text>
-<path d="M180,158 L180,271" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<path d="M200,301 L248,301" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<path d="M500,290 L698,290" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
-<text x="600" y="262" class="rv" text-anchor="middle">Retry + CB +</text>
-<text x="600" y="278" class="rv" text-anchor="middle">RateLimiter + Bulkhead</text>
-<path d="M420,337 L420,453" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
-<text x="410" y="395" class="rv" text-anchor="end">Retry + CB</text>
-<path d="M475,337 L475,483 L508,483" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
-<text x="485" y="395" class="rv" text-anchor="start">CB + Bulkhead</text>
-<path d="M815,273 L815,160" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<text x="825" y="220" class="ra" text-anchor="start">RAG</text>
-<path d="M640,483 L663,483" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<path d="M805,483 L828,483" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
+<path d="M240,12 L240,100" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
+<text x="250" y="40" class="ra" text-anchor="start">cliente (HTTP)</text>
+<path d="M240,158 L240,271" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
+<path d="M260,318 L698,318" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
+<image href="icones/resilience4j.png" x="345" y="331" width="18" height="18"/>
+<text x="368" y="345" class="rv">Retry + CB + RateLimiter + Bulkhead</text>
+<path d="M260,284 L575,284 L575,160" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
+<image href="icones/resilience4j.png" x="585" y="193" width="18" height="18"/>
+<text x="608" y="207" class="rv">CB + Bulkhead</text>
+<path d="M180,329 L180,453" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
+<image href="icones/resilience4j.png" x="190" y="381" width="18" height="18"/>
+<text x="213" y="395" class="rv">Retry + CB</text>
+<path d="M860,329 L860,453" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
+<text x="870" y="395" class="ra" text-anchor="start">RAG</text>
+<path d="M640,130 L663,130" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
+<path d="M805,130 L828,130" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
+<image href="icones/resilience4j.png" x="345" y="462" width="22" height="22"/>
+<text x="374" y="479" class="t">Resilience4j</text>
+<text x="345" y="502" class="s">no orchestrator, em cada chamada remota</text>
 </svg>

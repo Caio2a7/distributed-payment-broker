@@ -6,14 +6,20 @@
 flowchart LR
     jm[JMeter / curl] -->|HTTP :8000| gw
 
-    subgraph infra[EC2 infra 10.0.1.20]
+    subgraph gwbox[EC2 api-gateway 10.0.1.40]
         gw[dpb-api-gateway<br/>rate limit Redis]
+        redis[(Redis)]
+    end
+
+    subgraph infra[EC2 infra 10.0.1.20: plataforma]
         eu1[eureka server1 :8761] <--> eu2[eureka server2 :8762]
         cfg[dpb-config-server :8888]
         vault[(Vault)]
-        pg[(Postgres + pgvector)]
-        redis[(Redis)]
         obs[Prometheus / Grafana / Zipkin]
+    end
+
+    subgraph dados[EC2 dados 10.0.1.50]
+        pg[(Postgres + pgvector)]
     end
 
     subgraph apps[EC2 apps 10.0.1.30]
@@ -50,7 +56,7 @@ flowchart LR
 
 Omitidas do diagrama para não poluir: gateway, orchestrator e dpb-ai registram no Eureka; todos os serviços Spring leem a configuração do Config Server (fail-fast); todos exportam métricas ao Prometheus e spans ao Zipkin.
 
-Os IPs públicos mudam a cada `terraform apply`; veja `terraform output` em `cloud/`. Abaixo, `INFRA` é o IP público da EC2 infra e `APPS` o da EC2 apps.
+Os IPs públicos mudam a cada `terraform apply`; veja `terraform output` em `cloud/`. Abaixo, `GATEWAY` é o IP público da EC2 api-gateway, `INFRA` o da EC2 infra e `APPS` o da EC2 apps.
 
 ## Fluxo do pagamento (é o caminho que o JMeter exercita)
 
