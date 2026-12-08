@@ -1,5 +1,10 @@
 # Distributed Payment Broker
 
+A study project for the Distributed Programming course (DIM0502) at UFRN, built around the two pattern catalogs used in class:
+
+- ***Remoting Patterns*** (Völter, Kircher and Zdun) shape the custom middleware: broker, requestor, invoker, marshaller, lifecycle management and the asynchronous invocation styles.
+- ***Patterns of Distributed Systems*** (Unmesh Joshi) shape how the nodes talk and stay consistent: Single-Socket Channel for the TCP connections, HeartBeat and Lease for the Lookup registrations, and Idempotent Receiver so a retried payment is never charged twice.
+
 A card-acquiring platform built in two layers:
 
 1. **A remote-object middleware written from scratch** (no Spring, no RPC framework) that implements the *Remoting Patterns* catalog over its own binary TCP protocol and HTTP/JSON. The legacy core (payment authorizer and merchant ledger) runs on it.
@@ -131,4 +136,4 @@ docs/                      architecture diagram, twelve-factor notes, wire forma
 
 ## Context
 
-Built for the Distributed Programming course (DIM0502) at UFRN. Domain identifiers and some messages are in Portuguese.
+Domain identifiers and some messages are in Portuguese.
