@@ -27,9 +27,13 @@ public class HttpPlugin implements ServerRequestHandler {
     private static final int MAX_HEADERS = 64;
     private static final Pattern HEADER_VALUE = Pattern.compile("[A-Za-z0-9_.-]{1,64}");
     private static final byte[] ACCEPTED = "{\"accepted\":true}".getBytes();
+    private static final long POLL_TTL_MS = 60_000;
+
+    private record Poll(PollObject<byte[]> result, long createdAt) {
+    }
 
     private final int port;
-    private final Map<String, PollObject<byte[]>> polls = new ConcurrentHashMap<>();
+    private final Map<String, Poll> polls = new ConcurrentHashMap<>();
     private HttpServer server;
     private Broker broker;
     private Requestor requestor;
@@ -94,8 +98,11 @@ public class HttpPlugin implements ServerRequestHandler {
                     send(ex, 202, ACCEPTED);
                 }
                 case "poll" -> {
+                    // poll que ninguem buscou em 60 s sai do mapa, senao ele so cresce
+                    long now = System.currentTimeMillis();
+                    polls.values().removeIf(p -> now - p.createdAt() > POLL_TTL_MS);
                     String id = UUID.randomUUID().toString();
-                    polls.put(id, requestor.invokeAsync(inv));
+                    polls.put(id, new Poll(requestor.invokeAsync(inv), now));
                     send(ex, 202, JsonCodec.encode(Map.of("poll", "/_poll/" + id)));
                 }
                 default -> throw new RemotingException(RemotingException.Kind.BAD_REQUEST, "Unknown X-Invocation-Mode: " + mode);
@@ -108,7 +115,8 @@ public class HttpPlugin implements ServerRequestHandler {
     }
 
     private void poll(HttpExchange ex, String id) {
-        PollObject<byte[]> poll = polls.get(id);
+        Poll entry = polls.get(id);
+        PollObject<byte[]> poll = entry == null ? null : entry.result();
         if (poll == null) {
             sendError(ex, new RemotingException(RemotingException.Kind.NOT_FOUND, "Unknown poll id"));
         } else if (!poll.isResultAvailable()) {
