@@ -2,10 +2,19 @@ spring:
   application:
     name: dpb-orchestrator
   config:
-    import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+    import: configserver:${CONFIG_SERVER_URL:http://localhost:8888},vault://
   cloud:
     config:
       fail-fast: true
+    # segredos do JWT e do primeiro ADMIN em secret/dpb-orchestrator
+    vault:
+      uri: ${VAULT_ADDR:http://127.0.0.1:8200}
+      authentication: TOKEN
+      token: ${VAULT_TOKEN:}
+      fail-fast: true
+      kv:
+        backend: secret
+        profile-separator: /
   threads:
     virtual:
       enabled: true

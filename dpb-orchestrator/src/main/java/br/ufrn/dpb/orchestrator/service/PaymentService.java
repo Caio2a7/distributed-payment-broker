@@ -30,7 +30,7 @@ public class PaymentService {
         this.properties = properties;
     }
 
-    public PaymentResponse process(PaymentRequest r) {
+    public PaymentResponse process(PaymentRequest r, String idempotencyKey) {
         if (r.amount() > properties.getMaxAmount()) {
             return new PaymentResponse("INVALID", null, null, null,
                 "valor acima do limite de " + properties.getMaxAmount() + " centavos");
@@ -44,14 +44,14 @@ public class PaymentService {
             return new PaymentResponse("DENY".equals(risk.decision()) ? "DENIED" : "REVIEW", null, null, risk, risk.reason());
         }
         try {
-            LegacyAuthorization a = legacy.authorize(new LegacyAuthorizeRequest(r.mid(), r.operation(), v.cardNumber(),
+            LegacyAuthorization a = legacy.authorize(new LegacyAuthorizeRequest(r.mid(), r.operation(), idempotencyKey, v.cardNumber(),
                 r.expMonth(), r.expYear(), r.amount(), r.installments()));
             return new PaymentResponse(a.status(), a.fingerprint(), a.liquidAmount(), risk, null);
         } catch (WebClientResponseException e) {
             if (!e.getStatusCode().is4xxClientError()) {
                 throw e;
             }
-            // 4xx do legado e regra de negocio (ex.: pagamento duplicado), nao falha de infraestrutura
+            // 4xx do legado e regra de negocio (ex.: chave reusada com outro pedido), nao falha de infraestrutura
             return new PaymentResponse("REJECTED", null, null, risk, e.getResponseBodyAsString());
         }
     }
