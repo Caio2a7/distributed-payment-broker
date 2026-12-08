@@ -22,12 +22,13 @@ public class PaymentController {
     @MethodMapping(method = MethodMapping.HttpMethod.POST, path = "authorize")
     public PaymentResponseDTO authorize(@Param(name = "mid") String mid,
                                         @Param(name = "operation") Transaction.Operation operation,
+                                        @Param(name = "idempotencyKey") String idempotencyKey,
                                         @Param(name = "cardNumber") String cardNumber,
                                         @Param(name = "expMonth") int expMonth,
                                         @Param(name = "expYear") int expYear,
                                         @Param(name = "amount") long amount,
                                         @Param(name = "installments") long installments) {
-        Transaction t = paymentService.processPayment(mid, operation, cardNumber, expMonth, expYear, amount, installments);
+        Transaction t = paymentService.processPayment(mid, operation, idempotencyKey, cardNumber, expMonth, expYear, amount, installments);
         return new PaymentResponseDTO(t.getFingerprint(), t.getStatus(), t.getLiquidAmount());
     }
 }

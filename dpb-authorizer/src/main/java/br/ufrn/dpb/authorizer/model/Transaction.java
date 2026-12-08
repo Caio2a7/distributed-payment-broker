@@ -1,12 +1,9 @@
 package br.ufrn.dpb.authorizer.model;
 
-import java.time.Instant;
-
 public class Transaction {
     public enum Status {
         PENDING,
         REJECTED,
-        ACCEPTED,
         COMPLETED,
         FAILED;
 
@@ -25,11 +22,9 @@ public class Transaction {
     private final String mid;
     private final CreditCard creditCard;
     private final long grossAmount;
-    private final long feeAmount;
     private final long liquidAmount;
     private final long installments;
     private volatile Status status;
-    private final Instant createdAt;
 
     public Transaction(String fingerprint, Operation operation, String mid, CreditCard creditCard, long grossAmount, long feeAmount, long liquidAmount, long installments) {
         if (fingerprint == null || fingerprint.isBlank()) {
@@ -57,12 +52,10 @@ public class Transaction {
         this.mid = mid;
         this.creditCard = creditCard;
         this.grossAmount = grossAmount;
-        this.feeAmount = feeAmount;
         this.liquidAmount = liquidAmount;
         this.installments = installments;
         this.operation = operation;
         this.status = Status.PENDING;
-        this.createdAt = Instant.now();
     }
 
     public void setStatus(Status status) {
@@ -72,14 +65,13 @@ public class Transaction {
         this.status = status;
     }
 
+    // mesma chave de idempotencia com outro pedido e erro do cliente, nao repeticao
+    public boolean sameRequest(Transaction other) {
+        return operation == other.operation && mid.equals(other.mid) && grossAmount == other.grossAmount
+            && installments == other.installments && creditCard.getCardNumber().equals(other.creditCard.getCardNumber());
+    }
+
     public String getFingerprint() { return fingerprint; }
-    public String getMid() { return mid; }
-    public long getGrossAmount() { return grossAmount; }
-    public long getFeeAmount() { return feeAmount; }
     public long getLiquidAmount() { return liquidAmount; }
-    public long getInstallments() { return installments; }
     public Status getStatus() { return status; }
-    public Instant getCreatedAt() { return createdAt; }
-    public Operation getOperation() { return operation; }
-    public CreditCard getCreditCard() { return creditCard; }
 }
