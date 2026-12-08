@@ -25,7 +25,7 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <rect x="350" y="102" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#FF9900" stroke-width="2.5"/>
 <image href="icones/lambda.svg" x="360" y="115.0" width="30" height="30"/>
 <text x="400" y="127.0" class="t">AWS Lambda</text>
-<text x="400" y="144.0" class="s">validação</text>
+<text x="400" y="144.0" class="s">card validation</text>
 <rect x="670" y="60" width="280" height="120" rx="14" fill="#F2F7FF" stroke="#1F6FEB" stroke-width="2.5"/>
 <image href="icones/ec2.svg" x="680" y="69" width="24" height="24"/>
 <text x="712" y="87" class="c" fill="#1F6FEB">EC2 api-gateway</text>
@@ -44,7 +44,7 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <rect x="330" y="305" width="220" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
 <image href="icones/spring.svg" x="340" y="318.0" width="30" height="30"/>
 <text x="380" y="330.0" class="t">MCP Server</text>
-<text x="380" y="347.0" class="s">saldo, extrato, taxa</text>
+<text x="380" y="347.0" class="s">balance, statement, fees</text>
 <rect x="696" y="267" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
 <rect x="690" y="273" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
 <image href="icones/spring.svg" x="700" y="286.0" width="30" height="30"/>
@@ -59,7 +59,7 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <text x="90" y="517.0" class="s">pgvector - vector store</text>
 <rect x="400" y="435" width="550" height="120" rx="14" fill="#F8F5FF" stroke="#8250DF" stroke-width="2.5"/>
 <image href="icones/ec2.svg" x="592" y="444" width="24" height="24"/>
-<text x="624" y="462" class="c" fill="#8250DF">EC2 legado</text>
+<text x="624" y="462" class="c" fill="#8250DF">EC2 legacy</text>
 <rect x="419" y="483" width="165" height="56" rx="10" fill="#FFFFFF" stroke="#8250DF" stroke-width="2.5"/>
 <image href="icones/java.svg" x="429" y="496.0" width="30" height="30"/>
 <text x="469" y="508.0" class="t">Ledger</text>
@@ -71,8 +71,8 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <text x="750" y="525.0" class="s">stateless</text>
 <rect x="965" y="100" width="215" height="455" rx="14" fill="#F6F8FA" stroke="#57606A" stroke-width="2.5" stroke-dasharray="8 6"/>
 <image href="icones/ec2.svg" x="975" y="109" width="24" height="24"/>
-<text x="1007" y="127" class="c" fill="#57606A">Plataforma</text>
-<text x="980" y="150" class="s">EC2 infra - usada por todos</text>
+<text x="1007" y="127" class="c" fill="#57606A">Platform</text>
+<text x="980" y="150" class="s">EC2 infra - shared by all</text>
 <rect x="980" y="170" width="185" height="56" rx="10" fill="#FFFFFF" stroke="#E50914" stroke-width="2.5"/>
 <image href="icones/netflix-oss.png" x="990" y="183.0" width="30" height="30"/>
 <text x="1030" y="195.0" class="t">Eureka</text>
@@ -84,22 +84,22 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <rect x="980" y="314" width="185" height="56" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2.5"/>
 <image href="icones/vault.svg" x="990" y="327.0" width="30" height="30"/>
 <text x="1030" y="339.0" class="t">Vault</text>
-<text x="1030" y="356.0" class="s">segredos</text>
+<text x="1030" y="356.0" class="s">secrets</text>
 <rect x="980" y="386" width="185" height="56" rx="10" fill="#FFFFFF" stroke="#F46800" stroke-width="2.5"/>
 <image href="icones/grafana.svg" x="990" y="399.0" width="30" height="30"/>
-<text x="1030" y="411.0" class="t">Observabilidade</text>
+<text x="1030" y="411.0" class="t">Observability</text>
 <text x="1030" y="428.0" class="s">Prometheus - Grafana</text>
 <rect x="980" y="458" width="185" height="56" rx="10" fill="#FFFFFF" stroke="#FE7139" stroke-width="2.5"/>
 <image href="icones/zipkin.png" x="990" y="471.0" width="30" height="30"/>
 <text x="1030" y="483.0" class="t">Zipkin</text>
-<text x="1030" y="500.0" class="s">tracing distribuído</text>
+<text x="1030" y="500.0" class="s">distributed tracing</text>
 <path d="M900,12 L900,100" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<text x="890" y="32" class="ra" text-anchor="end">cliente (HTTP)</text>
-<text x="890" y="49" class="ra" text-anchor="end">rate limit por IP</text>
+<text x="890" y="32" class="ra" text-anchor="end">client (HTTP)</text>
+<text x="890" y="49" class="ra" text-anchor="end">rate limit per IP</text>
 <rect x="980" y="12" width="185" height="56" rx="10" fill="#FFFFFF" stroke="#DC382D" stroke-width="2.5"/>
 <image href="icones/redis.svg" x="990" y="25.0" width="30" height="30"/>
 <text x="1030" y="37.0" class="t">Redis</text>
-<text x="1030" y="54.0" class="s">buckets do rate limit</text>
+<text x="1030" y="54.0" class="s">rate limit buckets</text>
 <path d="M930,118 L957,118 L957,40 L978,40" fill="none" stroke="#1F4E99" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#m-azul)"/>
 <path d="M810,158 L810,265" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
 <text x="820" y="207" class="ra">retry (lb://)</text>
@@ -110,13 +110,13 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <image href="icones/resilience4j.png" x="330" y="266" width="18" height="18"/>
 <text x="353" y="280" class="rv">GraphQL - Retry + CB + RateLimiter + Bulkhead</text>
 <path d="M800,331 L800,474" fill="none" stroke="#E5484D" stroke-width="2.5" marker-end="url(#m-verm)"/>
-<text x="810" y="403" class="rv">direto</text>
+<text x="810" y="403" class="rv">direct</text>
 <image href="icones/resilience4j.png" x="810" y="409" width="18" height="18"/>
 <text x="833" y="423" class="rv">CB + Bulkhead</text>
 <path d="M272,322 L328,322" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
 <text x="300" y="314" class="ra" text-anchor="middle">MCP</text>
 <path d="M474,363 L474,481" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
-<text x="464" y="410" class="ra" text-anchor="end">saldo, extrato</text>
+<text x="464" y="410" class="ra" text-anchor="end">balance, statement</text>
 <path d="M210,331 L210,473" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
 <text x="220" y="395" class="ra" text-anchor="start">RAG</text>
 <path d="M150,266 L150,160" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
