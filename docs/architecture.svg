@@ -25,14 +25,14 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <rect x="350" y="102" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#FF9900" stroke-width="2.5"/>
 <image href="icones/lambda.svg" x="360" y="115.0" width="30" height="30"/>
 <text x="400" y="127.0" class="t">AWS Lambda</text>
-<text x="400" y="144.0" class="s">card validation</text>
+<text x="400" y="144.0" class="s">card validation - IAM auth</text>
 <rect x="670" y="60" width="280" height="120" rx="14" fill="#F2F7FF" stroke="#1F6FEB" stroke-width="2.5"/>
 <image href="icones/ec2.svg" x="680" y="69" width="24" height="24"/>
 <text x="712" y="87" class="c" fill="#1F6FEB">EC2 api-gateway</text>
 <rect x="690" y="102" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
 <image href="icones/spring.svg" x="700" y="115.0" width="30" height="30"/>
 <text x="740" y="127.0" class="t">API Gateway</text>
-<text x="740" y="144.0" class="s">Spring Cloud Gateway</text>
+<text x="740" y="144.0" class="s">Spring Cloud Gateway + JWT</text>
 <rect x="20" y="225" width="930" height="160" rx="14" fill="#F3FBF5" stroke="#2DA44E" stroke-width="2.5"/>
 <image href="icones/ec2.svg" x="30" y="234" width="24" height="24"/>
 <text x="62" y="252" class="c" fill="#2DA44E">EC2 apps</text>
@@ -49,7 +49,7 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <rect x="690" y="273" width="240" height="56" rx="10" fill="#FFFFFF" stroke="#6DB33F" stroke-width="2.5"/>
 <image href="icones/spring.svg" x="700" y="286.0" width="30" height="30"/>
 <text x="740" y="298.0" class="t">Orchestrator ×2</text>
-<text x="740" y="315.0" class="s">stateless</text>
+<text x="740" y="315.0" class="s">stateless - JWT issuer</text>
 <rect x="20" y="435" width="280" height="120" rx="14" fill="#F2F6FA" stroke="#336791" stroke-width="2.5"/>
 <image href="icones/ec2.svg" x="30" y="444" width="24" height="24"/>
 <text x="62" y="462" class="c" fill="#336791">EC2 postgres</text>
@@ -63,7 +63,7 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <rect x="419" y="483" width="165" height="56" rx="10" fill="#FFFFFF" stroke="#8250DF" stroke-width="2.5"/>
 <image href="icones/java.svg" x="429" y="496.0" width="30" height="30"/>
 <text x="469" y="508.0" class="t">Ledger</text>
-<text x="469" y="525.0" class="s">stateful + Lookup</text>
+<text x="469" y="525.0" class="s">WAL + Lookup</text>
 <rect x="706" y="477" width="165" height="56" rx="10" fill="#FFFFFF" stroke="#8250DF" stroke-width="2.5"/>
 <rect x="700" y="483" width="165" height="56" rx="10" fill="#FFFFFF" stroke="#8250DF" stroke-width="2.5"/>
 <image href="icones/java.svg" x="710" y="496.0" width="30" height="30"/>
@@ -84,7 +84,7 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <rect x="980" y="314" width="185" height="56" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2.5"/>
 <image href="icones/vault.svg" x="990" y="327.0" width="30" height="30"/>
 <text x="1030" y="339.0" class="t">Vault</text>
-<text x="1030" y="356.0" class="s">secrets</text>
+<text x="1030" y="356.0" class="s">secrets - JWT key</text>
 <rect x="980" y="386" width="185" height="56" rx="10" fill="#FFFFFF" stroke="#F46800" stroke-width="2.5"/>
 <image href="icones/grafana.svg" x="990" y="399.0" width="30" height="30"/>
 <text x="1030" y="411.0" class="t">Observability</text>
@@ -95,7 +95,7 @@ text { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; }
 <text x="1030" y="500.0" class="s">distributed tracing</text>
 <path d="M900,12 L900,100" fill="none" stroke="#1F4E99" stroke-width="2.5" marker-end="url(#m-azul)"/>
 <text x="890" y="32" class="ra" text-anchor="end">client (HTTP)</text>
-<text x="890" y="49" class="ra" text-anchor="end">rate limit per IP</text>
+<text x="890" y="49" class="ra" text-anchor="end">JWT, rate limit per account</text>
 <rect x="980" y="12" width="185" height="56" rx="10" fill="#FFFFFF" stroke="#DC382D" stroke-width="2.5"/>
 <image href="icones/redis.svg" x="990" y="25.0" width="30" height="30"/>
 <text x="1030" y="37.0" class="t">Redis</text>
