@@ -1,21 +1,16 @@
 RUN = .run
-DEV_ENV = $(RUN)/dev.env
 JARS = $(foreach m,eureka-server config-server api-gateway orchestrator ai mcp-server ledger authorizer,dpb-$(m)/target/dpb-$(m)-1.0.0.jar) dpb-validation-function/target/dpb-validation-function-1.0.0-aws.jar
 
 .PHONY: build run stop diagrama
 
-build: $(DEV_ENV)
+build:
 	@command -v uvx >/dev/null || { echo "instale o uv (uvx): o dpb-ai sobe o mcp-server-fetch com ele"; exit 1; }
 	@command -v docker >/dev/null || { echo "instale o Docker: a infra local roda no docker compose"; exit 1; }
 	@grep -qw server1 /etc/hosts || echo '127.0.0.1 server1 server2' | sudo tee -a /etc/hosts >/dev/null
 	mvn -q clean package -Dmaven.test.redirectTestOutputToFile=true
 	@echo "build ok"
 
-$(DEV_ENV):
-	@mkdir -p $(RUN)
-	@printf 'VAULT_TOKEN=%s\nDPB_DB_PASSWORD=%s\n' $$(openssl rand -hex 16) $$(openssl rand -hex 16) > $@
-
-run: $(DEV_ENV)
+run:
 	@ls $(JARS) >/dev/null 2>&1 || $(MAKE) build
 	@$(MAKE) -s stop
 	@scripts/run-local.sh
