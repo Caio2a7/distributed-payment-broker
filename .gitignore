@@ -4,6 +4,7 @@
 .env.*.local
 *.pem
 *.key
+cloud/secrets.env
 
 # Terraform
 **/.terraform/

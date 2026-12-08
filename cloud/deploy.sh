@@ -67,8 +67,13 @@ SERVICE
 }
 
 echo "[5/5] Realizando deploy"
-VAULT_TOKEN="${VAULT_TOKEN:-$(openssl rand -hex 16)}"
-DPB_DB_PASSWORD="${DPB_DB_PASSWORD:-$(openssl rand -hex 16)}"
+SECRETS="$CLOUD_DIR/secrets.env"
+if [ ! -f "$SECRETS" ]; then
+    (umask 077; for v in VAULT_TOKEN DPB_DB_PASSWORD DPB_HMAC_SECRET DPB_JWT_SECRET DPB_ADMIN_PASSWORD DPB_MERCHANT_PASSWORD; do
+        echo "$v=$(openssl rand -hex 24)"
+    done > "$SECRETS")
+fi
+set -a; . "$SECRETS"; set +a
 SSH=(ssh -i "$KEY" -o StrictHostKeyChecking=no -o LogLevel=ERROR)
 
 put_env() {
@@ -91,6 +96,9 @@ put_env "$POSTGRES_PUB" "DPB_DB_PASSWORD=$DPB_DB_PASSWORD
 
 echo "[infra] conteineres e segredos"
 put_env "$INFRA_PUB" "DPB_DB_PASSWORD=$DPB_DB_PASSWORD
+DPB_HMAC_SECRET=$DPB_HMAC_SECRET
+DPB_JWT_SECRET=$DPB_JWT_SECRET
+DPB_ADMIN_PASSWORD=$DPB_ADMIN_PASSWORD
 "
 scp -i "$KEY" -o StrictHostKeyChecking=no -o LogLevel=ERROR -q -r "$ROOT_DIR/scripts/vault-secrets.sh" "$ROOT_DIR/observability" ec2-user@"$INFRA_PUB":/home/ec2-user/
 "${SSH[@]}" ec2-user@"$INFRA_PUB" '
@@ -153,4 +161,5 @@ deploy_jar "$APPS_PUB" "$ROOT_DIR/dpb-ai/target/dpb-ai-1.0.0.jar" "--spring.prof
 deploy_jar "$APPS_PUB" "$ROOT_DIR/dpb-ai/target/dpb-ai-1.0.0.jar" "--spring.profiles.active=aws,chaos-monkey --server.port=8301" "dpb-ai2" 512m
 
 echo "Ledger (Lookup): $LEDGER_PUB | API Gateway: http://$GATEWAY_PUB:8000 | Eureka: http://$INFRA_PUB:8761"
-echo "Grafana: http://$INFRA_PUB:3000 | Zipkin: http://$INFRA_PUB:9411 | Validacao (Lambda): $VALIDATION_URL"
+echo "Grafana: http://$INFRA_PUB:3000 | Zipkin: http://$INFRA_PUB:9411 | Validacao (Lambda, so com IAM): $VALIDATION_URL"
+echo "ADMIN admin@dpb.local e lojista demo loja@dpb.local: senhas em $SECRETS"

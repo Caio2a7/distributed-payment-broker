@@ -24,7 +24,10 @@
         "eureka": "http://localhost:8761",
         "ai": "http://localhost:8300",
         "mcp": "http://localhost:8500",
-        "mid": "100202607965432"
+        "mid": "100202600000001",
+        "admin_password": "",
+        "merchant_email": "loja@dpb.local",
+        "merchant_password": ""
       },
       "created": 1796600000000,
       "modified": 1796600000000
@@ -39,26 +42,26 @@
       "modified": 1796600000000
     },
     {
-      "_id": "fld_dpblocal_pag",
+      "_id": "fld_dpblocal_auth",
       "_type": "request_group",
       "parentId": "wrk_dpblocal",
-      "name": "PAGAMENTOS",
-      "description": "POST /payments no API Gateway. Valores em centavos.",
-      "metaSortKey": 1,
+      "name": "CONTA",
+      "description": "",
       "environment": {},
+      "metaSortKey": 1,
       "created": 1796600000000,
       "modified": 1796600000000
     },
     {
-      "_id": "req_dpblocal_pag1",
+      "_id": "req_dpblocal_auth1",
       "_type": "request",
-      "parentId": "fld_dpblocal_pag",
-      "name": "Aprovado (pode repetir)",
+      "parentId": "fld_dpblocal_auth",
+      "name": "Login ADMIN",
       "method": "POST",
-      "url": "{{ _.gateway }}/payments",
+      "url": "{{ _.gateway }}/auth/login",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"mid\": \"{{ _.mid }}\",\n  \"operation\": \"PAYMENT\",\n  \"cardNumber\": \"4111111111111111\",\n  \"expMonth\": 12,\n  \"expYear\": 2030,\n  \"amount\": {% now 'custom', '1mmss' %},\n  \"installments\": 1\n}"
+        "text": "{\n  \"email\": \"admin@dpb.local\",\n  \"password\": \"{{ _.admin_password }}\"\n}"
       },
       "headers": [
         {
@@ -68,7 +71,235 @@
       ],
       "parameters": [],
       "authentication": {},
-      "description": "Valor muda a cada segundo (R$ 100,00 a R$ 159,59), entao nunca cai no bloqueio de duplicado. Abaixo de R$ 1.000 a regra fixa aprova e o saldo sobe.",
+      "description": "Senha em .run/dev.env (DPB_ADMIN_PASSWORD). O token vale 1 h e as rotas de admin o reutilizam.",
+      "metaSortKey": 1,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_dpblocal_auth2",
+      "_type": "request",
+      "parentId": "fld_dpblocal_auth",
+      "name": "Cadastro de lojista",
+      "method": "POST",
+      "url": "{{ _.gateway }}/auth/register",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.merchant_email }}\",\n  \"password\": \"{{ _.merchant_password }}\",\n  \"tradingName\": \"Loja Demo\",\n  \"cnpj\": \"11.222.333/0001-81\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "Cria a conta PENDING. Sem aprovacao do ADMIN o login devolve 403.",
+      "metaSortKey": 2,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_dpblocal_auth3",
+      "_type": "request",
+      "parentId": "fld_dpblocal_auth",
+      "name": "Login lojista",
+      "method": "POST",
+      "url": "{{ _.gateway }}/auth/login",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.merchant_email }}\",\n  \"password\": \"{{ _.merchant_password }}\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "description": "O token traz o mid: pagamentos e chat usam ele, nunca um mid do corpo.",
+      "metaSortKey": 3,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_dpblocal_auth4",
+      "_type": "request",
+      "parentId": "fld_dpblocal_auth",
+      "name": "Meus dados (saldo e extrato)",
+      "method": "GET",
+      "url": "{{ _.gateway }}/merchants/me",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_dpblocal_auth3', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 3000 %}"
+      },
+      "description": "",
+      "metaSortKey": 4,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "fld_dpblocal_adm",
+      "_type": "request_group",
+      "parentId": "wrk_dpblocal",
+      "name": "ADMIN",
+      "description": "",
+      "environment": {},
+      "metaSortKey": 2,
+      "created": 1796600000000,
+      "modified": 1796600000000
+    },
+    {
+      "_id": "req_dpblocal_adm1",
+      "_type": "request",
+      "parentId": "fld_dpblocal_adm",
+      "name": "Cadastros pendentes",
+      "method": "GET",
+      "url": "{{ _.gateway }}/admin/merchants?status=PENDING",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_dpblocal_auth1', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 3000 %}"
+      },
+      "description": "SUPPORT tambem pode listar. status: PENDING, ACTIVE ou REJECTED.",
+      "metaSortKey": 1,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_dpblocal_adm2",
+      "_type": "request",
+      "parentId": "fld_dpblocal_adm",
+      "name": "Aprovar o primeiro pendente",
+      "method": "POST",
+      "url": "{{ _.gateway }}/admin/merchants/{% response 'body', 'req_dpblocal_adm1', 'b64::JFswXS5pZA==::46b', 'always', 60 %}/approve",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_dpblocal_auth1', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 3000 %}"
+      },
+      "description": "O ledger gera o mid (15 digitos) e grava a aprovacao no Write-Ahead Log.",
+      "metaSortKey": 2,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_dpblocal_adm3",
+      "_type": "request",
+      "parentId": "fld_dpblocal_adm",
+      "name": "Recusar o primeiro pendente",
+      "method": "POST",
+      "url": "{{ _.gateway }}/admin/merchants/{% response 'body', 'req_dpblocal_adm1', 'b64::JFswXS5pZA==::46b', 'always', 60 %}/reject",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"reason\": \"CNPJ sem atividade de comercio\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_dpblocal_auth1', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 3000 %}"
+      },
+      "description": "",
+      "metaSortKey": 3,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_dpblocal_adm4",
+      "_type": "request",
+      "parentId": "fld_dpblocal_adm",
+      "name": "Criar usuario SUPPORT",
+      "method": "POST",
+      "url": "{{ _.gateway }}/admin/staff",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"suporte@dpb.local\",\n  \"password\": \"troque-esta-senha\",\n  \"role\": \"SUPPORT\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_dpblocal_auth1', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 3000 %}"
+      },
+      "description": "SUPPORT consulta cadastros mas nao aprova, recusa nem paga.",
+      "metaSortKey": 4,
+      "created": 1796600000000,
+      "modified": 1796600000000,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "fld_dpblocal_pag",
+      "_type": "request_group",
+      "parentId": "wrk_dpblocal",
+      "name": "PAGAMENTOS",
+      "description": "POST /payments no API Gateway. Valores em centavos.",
+      "metaSortKey": 3,
+      "environment": {},
+      "created": 1796600000000,
+      "modified": 1796600000000
+    },
+    {
+      "_id": "req_dpblocal_pag1",
+      "_type": "request",
+      "parentId": "fld_dpblocal_pag",
+      "name": "Aprovado (repetir devolve o mesmo)",
+      "method": "POST",
+      "url": "{{ _.gateway }}/payments",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"operation\": \"PAYMENT\",\n  \"cardNumber\": \"4111111111111111\",\n  \"expMonth\": 12,\n  \"expYear\": 2030,\n  \"amount\": 3300, '1mmss' %},\n  \"installments\": 1\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Idempotency-Key",
+          "value": "demo-pagamento-0001"
+        }
+      ],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_dpblocal_auth3', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 3000 %}"
+      },
+      "description": "Idempotency-Key fixa: a primeira chamada credita o lojista, as repeticoes devolvem a mesma resposta sem cobrar de novo. Os outros pagamentos geram uma chave nova por envio.",
       "metaSortKey": 1,
       "created": 1796600000000,
       "modified": 1796600000000,
@@ -84,16 +315,23 @@
       "url": "{{ _.gateway }}/payments",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"mid\": \"{{ _.mid }}\",\n  \"operation\": \"PAYMENT\",\n  \"cardNumber\": \"4111111111111111\",\n  \"expMonth\": 12,\n  \"expYear\": 2030,\n  \"amount\": 4500000,\n  \"installments\": 12\n}"
+        "text": "{\n  \"operation\": \"PAYMENT\",\n  \"cardNumber\": \"4111111111111111\",\n  \"expMonth\": 12,\n  \"expYear\": 2030,\n  \"amount\": 4500000,\n  \"installments\": 12\n}"
       },
       "headers": [
         {
           "name": "Content-Type",
           "value": "application/json"
+        },
+        {
+          "name": "Idempotency-Key",
+          "value": "{% uuid 'v4' %}"
         }
       ],
       "parameters": [],
-      "authentication": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_dpblocal_auth3', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 3000 %}"
+      },
       "description": "R$ 45.000 em 12x passa pelo LLM: valor centenas de vezes acima da media do lojista. Volta REVIEW (nao autorizado) com o score e o motivo.",
       "metaSortKey": 2,
       "created": 1796600000000,
@@ -110,16 +348,23 @@
       "url": "{{ _.gateway }}/payments",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"mid\": \"{{ _.mid }}\",\n  \"operation\": \"PAYMENT\",\n  \"cardNumber\": \"4111111111111112\",\n  \"expMonth\": 12,\n  \"expYear\": 2030,\n  \"amount\": 3300,\n  \"installments\": 1\n}"
+        "text": "{\n  \"operation\": \"PAYMENT\",\n  \"cardNumber\": \"4111111111111112\",\n  \"expMonth\": 12,\n  \"expYear\": 2030,\n  \"amount\": 3300,\n  \"installments\": 1\n}"
       },
       "headers": [
         {
           "name": "Content-Type",
           "value": "application/json"
+        },
+        {
+          "name": "Idempotency-Key",
+          "value": "{% uuid 'v4' %}"
         }
       ],
       "parameters": [],
-      "authentication": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_dpblocal_auth3', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 3000 %}"
+      },
       "description": "Numero falha no Luhn: o Lambda recusa com 422 e nada chega a IA nem ao legado.",
       "metaSortKey": 3,
       "created": 1796600000000,
@@ -132,8 +377,8 @@
       "_type": "request_group",
       "parentId": "wrk_dpblocal",
       "name": "CHAT",
-      "description": "POST /assistant/chat no API Gateway, lojista no header X-Merchant-Id. Rode na ordem.",
-      "metaSortKey": 2,
+      "description": "POST /assistant/chat no API Gateway com o token do lojista: memoria e ferramentas ficam presas ao mid dele. Rode na ordem.",
+      "metaSortKey": 4,
       "environment": {},
       "created": 1796600000000,
       "modified": 1796600000000
@@ -153,14 +398,13 @@
         {
           "name": "Content-Type",
           "value": "application/json"
-        },
-        {
-          "name": "X-Merchant-Id",
-          "value": "{{ _.mid }}"
         }
       ],
       "parameters": [],
-      "authentication": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_dpblocal_auth3', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 3000 %}"
+      },
       "description": "Chat Memory: grava a conversa no Postgres.",
       "metaSortKey": 1,
       "created": 1796600000000,
@@ -183,14 +427,13 @@
         {
           "name": "Content-Type",
           "value": "application/json"
-        },
-        {
-          "name": "X-Merchant-Id",
-          "value": "{{ _.mid }}"
         }
       ],
       "parameters": [],
-      "authentication": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_dpblocal_auth3', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 3000 %}"
+      },
       "description": "Chat Memory: responde com o que foi dito antes.",
       "metaSortKey": 2,
       "created": 1796600000000,
@@ -213,14 +456,13 @@
         {
           "name": "Content-Type",
           "value": "application/json"
-        },
-        {
-          "name": "X-Merchant-Id",
-          "value": "{{ _.mid }}"
         }
       ],
       "parameters": [],
-      "authentication": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_dpblocal_auth3', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 3000 %}"
+      },
       "description": "RAG: a resposta vem do estornos.md no pgvector.",
       "metaSortKey": 3,
       "created": 1796600000000,
@@ -243,14 +485,13 @@
         {
           "name": "Content-Type",
           "value": "application/json"
-        },
-        {
-          "name": "X-Merchant-Id",
-          "value": "{{ _.mid }}"
         }
       ],
       "parameters": [],
-      "authentication": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_dpblocal_auth3', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 3000 %}"
+      },
       "description": "MCP proprio: ferramenta saldo, que consulta o ledger.",
       "metaSortKey": 4,
       "created": 1796600000000,
@@ -273,14 +514,13 @@
         {
           "name": "Content-Type",
           "value": "application/json"
-        },
-        {
-          "name": "X-Merchant-Id",
-          "value": "{{ _.mid }}"
         }
       ],
       "parameters": [],
-      "authentication": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_dpblocal_auth3', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 3000 %}"
+      },
       "description": "Formula do taxas.md e a ferramenta cotar_taxa: 8%, R$ 40.",
       "metaSortKey": 5,
       "created": 1796600000000,
@@ -303,14 +543,13 @@
         {
           "name": "Content-Type",
           "value": "application/json"
-        },
-        {
-          "name": "X-Merchant-Id",
-          "value": "{{ _.mid }}"
         }
       ],
       "parameters": [],
-      "authentication": {},
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_dpblocal_auth3', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 3000 %}"
+      },
       "description": "MCP de terceiro: mcp-server-fetch na API do Banco Central.",
       "metaSortKey": 6,
       "created": 1796600000000,
@@ -324,7 +563,7 @@
       "parentId": "wrk_dpblocal",
       "name": "INTERNO",
       "description": "Chamadas direto nos servicos. Na cloud, GraphQL e MCP precisam do tunel (scripts/demo/tunnel.sh start).",
-      "metaSortKey": 3,
+      "metaSortKey": 6,
       "environment": {},
       "created": 1796600000000,
       "modified": 1796600000000
@@ -338,7 +577,7 @@
       "url": "{{ _.ai }}/graphql",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"query\": \"query {\\n  riskAssessment(input: {mid: \\\"100202607965432\\\", operation: \\\"PAYMENT\\\", brand: \\\"VISA\\\", amount: 250000, installments: 1}) {\\n    decision\\n    score\\n    reason\\n    source\\n  }\\n}\"\n}"
+        "text": "{\n  \"query\": \"query {\\n  riskAssessment(input: {mid: \\\"{{ _.mid }}\\\", operation: \\\"PAYMENT\\\", brand: \\\"VISA\\\", amount: 250000, installments: 1}) {\\n    decision\\n    score\\n    reason\\n    source\\n  }\\n}\"\n}"
       },
       "headers": [
         {

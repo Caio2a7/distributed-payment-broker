@@ -82,21 +82,13 @@ start api-gateway dpb-api-gateway/target/dpb-api-gateway-1.0.0.jar
 up "API Gateway" "http://localhost:8000" "$RUN/api-gateway.log" healthy 8001
 
 echo "Teste de ponta a ponta"
-api() { curl -s -m 30 -H 'Content-Type: application/json' "$@"; }
-field() { python3 -c 'import json,sys; print(json.load(sys.stdin).get(sys.argv[1]) or "")' "$1" 2>/dev/null; }
-login() { api localhost:8000/auth/login -d "{\"email\":\"$1\",\"password\":\"$2\"}" | field accessToken; }
-admin_login() { ADMIN=$(login admin@dpb.local "$DPB_ADMIN_PASSWORD"); [ -n "$ADMIN" ]; }
-merchant() {
-  MERCHANT=$(login loja@dpb.local "$DPB_MERCHANT_PASSWORD")
-  [ -n "$MERCHANT" ] && return 0
-  api localhost:8000/auth/register -d "{\"email\":\"loja@dpb.local\",\"password\":\"$DPB_MERCHANT_PASSWORD\",\"tradingName\":\"Loja Demo\",\"cnpj\":\"11222333000181\"}" > /dev/null
-  id=$(api -H "Authorization: Bearer $ADMIN" localhost:8000/admin/merchants | python3 -c 'import json,sys; print(next(a["id"] for a in json.load(sys.stdin) if a["email"] == "loja@dpb.local"))' 2>/dev/null)
-  [ -n "$id" ] && api -X POST -H "Authorization: Bearer $ADMIN" "localhost:8000/admin/merchants/$id/approve" > "$RUN/smoke.log"
-  MERCHANT=$(login loja@dpb.local "$DPB_MERCHANT_PASSWORD")
-  [ -n "$MERCHANT" ]
-}
+. scripts/auth.sh
+api() { dpb_api "$@"; }
+field() { dpb_field "$@"; }
+admin_login() { ADMIN=$(dpb_login localhost:8000 admin@dpb.local "$DPB_ADMIN_PASSWORD"); [ -n "$ADMIN" ]; }
+merchant() { MERCHANT=$(dpb_merchant_token localhost:8000); [ -n "$MERCHANT" ]; }
 if wait_for 30 admin_login; then ok "Login do ADMIN" "POST localhost:8000/auth/login" "$RUN/orchestrator1.log"; else fail "Login do ADMIN" "POST localhost:8000/auth/login" "$RUN/orchestrator1.log"; fi
-if wait_for 5 merchant; then ok "Lojista aprovado" "loja@dpb.local" "$RUN/smoke.log"; else fail "Lojista aprovado" "loja@dpb.local" "$RUN/smoke.log"; fi
+if wait_for 5 merchant; then ok "Lojista aprovado" "loja@dpb.local" "$RUN/orchestrator1.log"; else fail "Lojista aprovado" "loja@dpb.local" "$RUN/orchestrator1.log"; fi
 KEY="smoke-$(date +%s)"
 smoke() {
   api -H "Authorization: Bearer $MERCHANT" -H "Idempotency-Key: $KEY" localhost:8000/payments \

@@ -10,16 +10,12 @@
         <stringProp name="cacheKey">true</stringProp>
         <stringProp name="parameters"></stringProp>
         <stringProp name="filename"></stringProp>
-        <stringProp name="script">// O legado recusa (422) fingerprint repetido; valores abaixo de R$ 1.000 nao chamam o Bedrock.
-// shortcut: semente pelo relogio (200/s) repete combinacoes a cada ~8 h; com o legado no ar ha mais tempo, reinicie-o.
-def mids = ['100202604812345', '100202607965432', '100202608409160', '100202609745875', '100202603927547']
+        <stringProp name="script">// cada amostra leva Idempotency-Key nova: valores repetidos sao vendas diferentes, abaixo de R$ 1.000 nao chama o Bedrock
 def cards = ['4111111111111111', '5555555555554444', '4011780000000006', '6062820000000003', '378282246310005']
-def seq = props.computeIfAbsent('dpbSeq') { new java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis().intdiv(5)) }
-long n = seq.getAndIncrement() % 5880000L
-vars.put('amount', String.valueOf(1000 + n % 98000))
-vars.put('installments', String.valueOf(1 + n.intdiv(98000) % 12))
-vars.put('mid', mids[(int) n.intdiv(1176000)])
-vars.put('card', cards[(int) (n % 5)])</stringProp>
+def rnd = java.util.concurrent.ThreadLocalRandom.current()
+vars.put('amount', String.valueOf(1000 + rnd.nextInt(98000)))
+vars.put('installments', String.valueOf(1 + rnd.nextInt(12)))
+vars.put('card', cards[rnd.nextInt(cards.size())])</stringProp>
       </JSR223PreProcessor>
       <hashTree/>
       <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="JSON">
@@ -27,6 +23,14 @@ vars.put('card', cards[(int) (n % 5)])</stringProp>
           <elementProp name="" elementType="Header">
             <stringProp name="Header.name">Content-Type</stringProp>
             <stringProp name="Header.value">application/json</stringProp>
+          </elementProp>
+          <elementProp name="" elementType="Header">
+            <stringProp name="Header.name">Authorization</stringProp>
+            <stringProp name="Header.value">Bearer ${__P(TOKEN)}</stringProp>
+          </elementProp>
+          <elementProp name="" elementType="Header">
+            <stringProp name="Header.name">Idempotency-Key</stringProp>
+            <stringProp name="Header.value">${__UUID()}</stringProp>
           </elementProp>
         </collectionProp>
       </HeaderManager>
@@ -78,7 +82,7 @@ vars.put('card', cards[(int) (n % 5)])</stringProp>
             <collectionProp name="Arguments.arguments">
               <elementProp name="" elementType="HTTPArgument">
                 <boolProp name="HTTPArgument.always_encode">false</boolProp>
-                <stringProp name="Argument.value">{"mid":"${mid}","operation":"PAYMENT","cardNumber":"${card}","expMonth":12,"expYear":2030,"amount":${amount},"installments":${installments}}</stringProp>
+                <stringProp name="Argument.value">{"operation":"PAYMENT","cardNumber":"${card}","expMonth":12,"expYear":2030,"amount":${amount},"installments":${installments}}</stringProp>
                 <stringProp name="Argument.metadata">=</stringProp>
               </elementProp>
             </collectionProp>
