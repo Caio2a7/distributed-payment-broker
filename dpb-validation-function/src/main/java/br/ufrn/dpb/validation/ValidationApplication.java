@@ -9,6 +9,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.function.Function;
 
 @SpringBootApplication
@@ -19,6 +20,8 @@ public class ValidationApplication {
 
     @Bean
     public Function<PaymentRequest, ValidationResult> validate() {
-        return request -> PaymentValidator.validate(request, YearMonth.now());
+        // mes no fuso do Brasil: em UTC o cartao venceria 3 h antes no ultimo dia do mes
+        ZoneId brasil = ZoneId.of("America/Sao_Paulo");
+        return request -> PaymentValidator.validate(request, YearMonth.now(brasil));
     }
 }

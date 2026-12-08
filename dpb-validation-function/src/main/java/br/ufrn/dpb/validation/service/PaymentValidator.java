@@ -41,7 +41,9 @@ public final class PaymentValidator {
         if (brand == null) {
             return ValidationResult.invalid("bandeira nao suportada");
         }
-        if (r.expMonth() < 1 || r.expMonth() > 12 || YearMonth.of(r.expYear(), r.expMonth()).isBefore(now)) {
+        // ano fora da faixa antes do YearMonth.of, que lanca excecao acima de 999999999
+        if (r.expMonth() < 1 || r.expMonth() > 12 || r.expYear() < now.getYear() || r.expYear() > now.getYear() + 20
+            || YearMonth.of(r.expYear(), r.expMonth()).isBefore(now)) {
             return ValidationResult.invalid("cartao vencido ou validade invalida");
         }
         if (r.amount() <= 0) {

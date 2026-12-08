@@ -33,4 +33,11 @@ class PaymentValidatorTest {
         assertFalse(PaymentValidator.validate(req("4111111111111111", 12, 2026, 0, 1), NOW).valid());
         assertFalse(PaymentValidator.validate(req("4111111111111111", 12, 2026, 10_000, 13), NOW).valid());
     }
+
+    @Test
+    void recusaAnoAbsurdoSemLancarExcecao() {
+        assertFalse(PaymentValidator.validate(req("4111111111111111", 1, 2_000_000_000, 10_000, 1), NOW).valid());
+        assertFalse(PaymentValidator.validate(req("4111111111111111", 1, 2047, 10_000, 1), NOW).valid());
+        assertTrue(PaymentValidator.validate(req("4111111111111111", 1, 2046, 10_000, 1), NOW).valid());
+    }
 }
