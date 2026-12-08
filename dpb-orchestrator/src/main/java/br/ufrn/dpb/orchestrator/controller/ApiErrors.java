@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.reactive.function.client.WebClientException;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 import java.util.logging.Logger;
@@ -16,6 +17,12 @@ import java.util.logging.Logger;
 @RestControllerAdvice
 public class ApiErrors {
     private static final Logger LOGGER = Logger.getLogger(ApiErrors.class.getName());
+
+    // login recusado (401) ou cadastro ainda nao aprovado (403), com o motivo no corpo
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> status(ResponseStatusException e) {
+        return ResponseEntity.status(e.getStatusCode()).body(Map.of("error", String.valueOf(e.getReason())));
+    }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> badRequest(IllegalArgumentException e) {
