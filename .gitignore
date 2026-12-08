@@ -5,8 +5,6 @@
 *.pem
 *.key
 
-# Permite versionar o template de exemplo
-
 # Terraform
 **/.terraform/
 *.tfstate
