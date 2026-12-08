@@ -639,8 +639,8 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "up{instance=\"10.0.1.40:8000\"}",
-     "legendFormat": "api-gateway :8000"
+     "expr": "up{instance=\"10.0.1.40:8001\"}",
+     "legendFormat": "api-gateway :8001"
     },
     {
      "refId": "B",

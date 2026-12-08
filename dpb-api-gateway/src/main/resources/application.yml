@@ -2,7 +2,7 @@ spring:
   application:
     name: dpb-api-gateway
   config:
-    import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+    import: configserver:${CONFIG_SERVER_URL:http://localhost:8888},vault://
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -10,6 +10,15 @@ spring:
   cloud:
     config:
       fail-fast: true
+    # chave do JWT em secret/dpb-api-gateway, a mesma com que o orchestrator assina
+    vault:
+      uri: ${VAULT_ADDR:http://127.0.0.1:8200}
+      authentication: TOKEN
+      token: ${VAULT_TOKEN:}
+      fail-fast: true
+      kv:
+        backend: secret
+        profile-separator: /
     gateway:
       server:
         webflux:
@@ -17,7 +26,7 @@ spring:
             - id: orchestrator-route
               uri: lb://DPB-ORCHESTRATOR
               predicates:
-                - Path=/payments/**,/assistant/**
+                - Path=/payments/**,/assistant/**,/auth/**,/merchants/**,/admin/**
               filters:
                 - name: Retry
                   args:
@@ -40,7 +49,10 @@ spring:
 server:
   port: 8000
 
+# actuator fora da porta publica: so a VPC chega na 8001
 management:
+  server:
+    port: 8001
   endpoint:
     gateway:
       access: read-only
