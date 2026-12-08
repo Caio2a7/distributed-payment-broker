@@ -547,24 +547,23 @@ resource "aws_lambda_function" "validation" {
   }
 }
 
+# URL so aceita chamada assinada (SigV4) por quem tem permissao no IAM: o papel da EC2 apps
 resource "aws_lambda_function_url" "validation" {
   function_name      = aws_lambda_function.validation.function_name
-  authorization_type = "NONE"
+  authorization_type = "AWS_IAM"
 }
 
-resource "aws_lambda_permission" "validation_url" {
-  statement_id           = "FunctionUrlPublic"
-  action                 = "lambda:InvokeFunctionUrl"
-  function_name          = aws_lambda_function.validation.function_name
-  principal              = "*"
-  function_url_auth_type = "NONE"
-}
-
-resource "aws_lambda_permission" "validation_invoke" {
-  statement_id  = "FunctionUrlInvoke"
-  action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.validation.function_name
-  principal     = "*"
+resource "aws_iam_role_policy" "apps_validation" {
+  name = "dpb-validation-invoke"
+  role = aws_iam_role.apps_role.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["lambda:InvokeFunctionUrl", "lambda:InvokeFunction"]
+      Resource = aws_lambda_function.validation.arn
+    }]
+  })
 }
 
 # ============================================================

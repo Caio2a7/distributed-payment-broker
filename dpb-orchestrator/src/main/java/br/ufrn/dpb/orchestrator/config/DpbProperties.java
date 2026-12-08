@@ -8,6 +8,8 @@ public class DpbProperties {
     private String validationUrl = "http://localhost:8400/validate";
     private long maxAmount = 5_000_000;
     private long riskTimeoutMs = 6_000;
+    private boolean validationIam = false;
+    private String awsRegion = "us-east-1";
 
     public String getLookupUrl() {
         return lookupUrl;
@@ -39,5 +41,21 @@ public class DpbProperties {
 
     public void setRiskTimeoutMs(long riskTimeoutMs) {
         this.riskTimeoutMs = riskTimeoutMs;
+    }
+
+    public boolean isValidationIam() {
+        return validationIam;
+    }
+
+    public void setValidationIam(boolean validationIam) {
+        this.validationIam = validationIam;
+    }
+
+    public String getAwsRegion() {
+        return awsRegion;
+    }
+
+    public void setAwsRegion(String awsRegion) {
+        this.awsRegion = awsRegion;
     }
 }
