@@ -34,6 +34,8 @@ public class ApiGatewayApplication {
             .csrf(ServerHttpSecurity.CsrfSpec::disable)
             .authorizeExchange(a -> a
                 .pathMatchers("/auth/**").permitAll()
+                // o actuator so responde na porta 8001, que a VPC alcanca e a internet nao
+                .pathMatchers("/actuator/**").permitAll()
                 .anyExchange().authenticated())
             .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
             .build();
