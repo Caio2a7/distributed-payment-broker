@@ -23,8 +23,8 @@ public class Main {
         LedgerService ledgerService = new LedgerService(log);
         AccountService accountService = new AccountService(log, ledgerService::merchantCount);
         int events = log.replay();
-        Logger.getLogger(Main.class.getName()).info(() -> "Write-Ahead Log: " + events + " eventos reaplicados, "
-            + ledgerService.merchantCount() + " lojistas");
+        Logger.getLogger(Main.class.getName()).info(() -> "Write-Ahead Log: " + events + " eventos reaplicados, lojistas: "
+            + ledgerService.merchantCount());
 
         app.register(LedgerController.class, () -> new LedgerController(ledgerService))
             .register(AccountController.class, () -> new AccountController(accountService))
